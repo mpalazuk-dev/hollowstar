@@ -51,6 +51,26 @@
   let musicTimer = null;
   let musicStep = 0;
   let droneOscillators = [];
+  let noiseBuffer = null;
+  const soundFiles = {
+    card: ['assets/audio/card-flick.ogg'],
+    swordSwing: ['assets/audio/sword-swing.ogg'],
+    swordClash: ['assets/audio/sword-clash.ogg'],
+    bowShot: ['assets/audio/bow-shot.ogg'],
+    arrowHit: ['assets/audio/arrow-hit.ogg'],
+    shieldBlock: ['assets/audio/shield-block.ogg'],
+    armorHit: ['assets/audio/armor-hit.ogg'],
+    bodyFall: ['assets/audio/body-fall.ogg', 'assets/audio/creature-fall.ogg'],
+    creatureHurt: ['assets/audio/creature-hurt-1.ogg', 'assets/audio/creature-hurt-2.ogg'],
+    heroGrunt: ['assets/audio/hero-grunt-1.ogg', 'assets/audio/hero-grunt-2.ogg', 'assets/audio/hero-grunt-3.ogg'],
+    goblinScream: ['assets/audio/goblin-scream-1.ogg', 'assets/audio/goblin-scream-2.ogg'],
+    goblinGrowl: ['assets/audio/monster-growl.ogg', 'assets/audio/goblin-laugh.ogg'],
+    slimeSplat: ['assets/audio/slime-splat.ogg'],
+    spell: ['assets/audio/spell.ogg'],
+  };
+  const decodedSounds = new Map();
+  const lastSoundVariant = new Map();
+  let soundLoadPromise = null;
 
   function hashSeed(seed) { let h = 2166136261; for (const char of seed) { h ^= char.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0 || 1; }
   function random() { state.rng = (state.rng * 1664525 + 1013904223) >>> 0; return state.rng / 4294967296; }
@@ -59,7 +79,7 @@
   function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms / state.speed)); }
 
   function ensureAudio() {
-    if (audioContext) { if (audioContext.state === 'suspended') audioContext.resume(); return true; }
+    if (audioContext) { if (audioContext.state === 'suspended') audioContext.resume(); if (state.sfxEnabled) loadSoundSamples(); return true; }
     const AudioApi = window.AudioContext || window.webkitAudioContext;
     if (!AudioApi) { announce('This browser does not support game audio.'); return false; }
     audioContext = new AudioApi();
@@ -72,26 +92,65 @@
     const wet = audioContext.createGain(); wet.gain.value = 0.2;
     delay.connect(feedback); feedback.connect(delay); delay.connect(wet); wet.connect(musicBus);
     musicBus.delayNode = delay;
+    if (state.sfxEnabled) loadSoundSamples();
     return true;
   }
 
-  function playTone(frequency, duration = 0.32, volume = 0.035, type = 'sine', endFrequency = frequency) {
+  function loadSoundSamples() {
+    if (!audioContext || soundLoadPromise) return soundLoadPromise;
+    soundLoadPromise = Promise.all(Object.entries(soundFiles).map(async ([name, paths]) => {
+      try {
+        const buffers = await Promise.all(paths.map(async (path) => {
+          const response = await fetch(path);
+          if (!response.ok) throw new Error(`Could not load ${path}`);
+          return audioContext.decodeAudioData(await response.arrayBuffer());
+        }));
+        decodedSounds.set(name, buffers);
+      } catch (error) { console.warn('Hollowstar sample unavailable:', name, error); }
+    })).then(() => { if (decodedSounds.size !== Object.keys(soundFiles).length) soundLoadPromise = null; });
+    return soundLoadPromise;
+  }
+
+  function playSample(name, volume = 0.82) {
     if (!state.sfxEnabled || !ensureAudio()) return;
-    const now = audioContext.currentTime;
-    const oscillator = audioContext.createOscillator(); const gain = audioContext.createGain(); const filter = audioContext.createBiquadFilter();
-    oscillator.type = type; oscillator.frequency.setValueAtTime(frequency, now); oscillator.frequency.exponentialRampToValueAtTime(Math.max(30, endFrequency), now + duration);
-    filter.type = 'lowpass'; filter.frequency.value = 2200; gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(volume, now + 0.025); gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    oscillator.connect(filter); filter.connect(gain); gain.connect(sfxBus); oscillator.start(now); oscillator.stop(now + duration + 0.03);
+    const buffers = decodedSounds.get(name);
+    if (!buffers?.length) { loadSoundSamples()?.then(() => { if (decodedSounds.has(name)) playSample(name, volume); }); return; }
+    let index = Math.floor(Math.random() * buffers.length);
+    if (buffers.length > 1 && index === lastSoundVariant.get(name)) index = (index + 1) % buffers.length;
+    lastSoundVariant.set(name, index);
+    const source = audioContext.createBufferSource(); const gain = audioContext.createGain();
+    source.buffer = buffers[index]; source.playbackRate.value = 0.96 + Math.random() * 0.08;
+    gain.gain.value = volume * (0.94 + Math.random() * 0.12);
+    source.connect(gain); gain.connect(sfxBus); source.start();
   }
 
   function playSound(name) {
     if (!state.sfxEnabled) return;
-    if (name === 'card') playTone(360, 0.18, 0.022, 'sawtooth', 110);
-    if (name === 'hit') { playTone(145, 0.24, 0.07, 'triangle', 68); playTone(490, 0.12, 0.022, 'sine', 190); }
-    if (name === 'block') { playTone(420, 0.16, 0.04, 'triangle', 205); playTone(740, 0.12, 0.018, 'sine', 620); }
-    if (name === 'phase') { playTone(state.phase === 'SOL' ? 520 : 390, 0.72, 0.026, 'sine', state.phase === 'SOL' ? 1040 : 195); }
-    if (name === 'death') { playTone(300, 0.48, 0.045, 'triangle', 72); }
+    const samples = {
+      card: 'card', sword: 'swordSwing', 'sword-clash': 'swordClash', arrow: 'bowShot',
+      'arrow-hit': 'arrowHit', block: 'shieldBlock', 'armor-hit': 'armorHit',
+      hit: 'creatureHurt', 'hero-grunt': 'heroGrunt', goblin: 'goblinScream',
+      'goblin-growl': 'goblinGrowl', slime: 'slimeSplat', spell: 'spell',
+      phase: 'spell', death: 'bodyFall',
+    };
+    if (samples[name]) playSample(samples[name], name === 'card' ? 0.3 : name === 'hero-grunt' ? 0.62 : 0.82);
   }
+
+  function enemyImpactSound(enemy) {
+    if (enemy.image.includes('moss-slime')) return 'slime';
+    if (enemy.image.includes('iron-warden')) return 'armor-hit';
+    return 'hit';
+  }
+
+  function playNoise(duration, volume, cutoff, filterType = 'lowpass', destination = sfxBus, soundEffectsOnly = true) {
+    if ((soundEffectsOnly && !state.sfxEnabled) || !ensureAudio()) return;
+    const now = audioContext.currentTime;
+    if (!noiseBuffer) { noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate * 2, audioContext.sampleRate); const data = noiseBuffer.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1; }
+    const source = audioContext.createBufferSource(); const filter = audioContext.createBiquadFilter(); const gain = audioContext.createGain();
+    source.buffer = noiseBuffer; filter.type = filterType; filter.frequency.setValueAtTime(cutoff, now); filter.frequency.exponentialRampToValueAtTime(Math.max(90, cutoff * .24), now + duration);
+    gain.gain.setValueAtTime(volume, now); gain.gain.exponentialRampToValueAtTime(.0001, now + duration); source.connect(filter); filter.connect(gain); gain.connect(destination || sfxBus); source.start(now); source.stop(now + duration);
+  }
+
 
   function setDronePhase() {
     if (!audioContext || !state.musicEnabled || !droneOscillators.length) return;
@@ -108,7 +167,10 @@
     oscillator.type = 'sine'; oscillator.frequency.value = note; filter.type = 'lowpass'; filter.frequency.value = 1500;
     envelope.gain.setValueAtTime(0.0001, now); envelope.gain.exponentialRampToValueAtTime(0.045, now + 0.08); envelope.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
     oscillator.connect(filter); filter.connect(envelope); envelope.connect(musicBus); if (musicBus.delayNode) envelope.connect(musicBus.delayNode);
-    oscillator.start(now); oscillator.stop(now + 2.25); musicStep++;
+    oscillator.start(now); oscillator.stop(now + 2.25);
+    if (musicStep % 4 === 0) { const drum = audioContext.createOscillator(); const thump = audioContext.createGain(); drum.type = 'sine'; drum.frequency.setValueAtTime(92, now); drum.frequency.exponentialRampToValueAtTime(38, now + .32); thump.gain.setValueAtTime(.0001, now); thump.gain.linearRampToValueAtTime(.15, now + .012); thump.gain.exponentialRampToValueAtTime(.0001, now + .34); drum.connect(thump); thump.connect(musicBus); drum.start(now); drum.stop(now + .36); }
+    if (musicStep % 2 === 1) playNoise(0.1, 0.012, 5200, 'highpass', musicBus, false);
+    musicStep++;
   }
 
   function startMusic() {
@@ -182,7 +244,7 @@
     openNode(type);
   }
 
-  function makeEnemy(id, name, hp, damage, image, extra = {}) { return { id, name, hp, maxHp: hp, damage, image, intent: 'attack', exposed: 0, weak: 0, buff: 0, ...extra }; }
+  function makeEnemy(id, name, hp, damage, image, extra = {}) { return { id, name, hp, maxHp: hp, damage, image, pose: 'idle', poseUntil: 0, dyingUntil: 0, intent: 'attack', exposed: 0, weak: 0, buff: 0, ...extra }; }
   function encounterRoster(type) {
     if (type === 'boss') {
       if (state.act === 1) return [makeEnemy('lantern-king', 'The Lantern King', 105, 12, 'assets/enemies/starcult-acolyte.png', { boss: true })];
@@ -207,6 +269,7 @@
   function launchEncounter(type) {
     state.enemies = encounterRoster(type); beginEncounter(); $('#encounter-label').innerHTML = `${acts[state.act].theme} <i>·</i> ${type === 'boss' ? 'ACT BOSS' : type === 'elite' ? 'ELITE ENCOUNTER' : `FLOOR ${state.floor}`}`;
     $('#turn-label').textContent = 'TURN 1'; showScreen('combat'); render(); announce('Choose a card. Your enemies are watching.');
+    seedBattleAmbience();
     if (!localStorage.getItem('hollowstar-tutorial-seen')) showTutorial('Play an attack, then click an enemy. Guard gives you Ward. Press E to end your turn.');
   }
 
@@ -290,13 +353,15 @@
     $('#phase-name').textContent = state.phase; $('#next-phase').textContent = `NEXT · ${state.phase === 'SOL' ? 'UMBRA' : 'SOL'}`; $('#phase-dial').classList.toggle('umbra', state.phase === 'UMBRA'); $('#battle-stage').classList.toggle('umbra', state.phase === 'UMBRA');
     $('#hand').innerHTML = state.hand.map((card, i) => cardMarkup(card, i)).join('');
     $('#selection-hint').classList.toggle('hidden', state.selected === null); if (state.selected !== null) $('#combat-message').textContent = 'Choose an enemy to strike.';
-    const activeEnemies = state.enemies.filter((enemy) => enemy.hp > 0);
-    $('#enemy-lane').innerHTML = activeEnemies.map((enemy) => {
+    const visibleEnemies = state.enemies.filter((enemy) => enemy.hp > 0 || enemy.dyingUntil > Date.now());
+    $('#enemy-lane').innerHTML = visibleEnemies.map((enemy) => {
       const intent = getIntent(enemy); const intentText = intent.type === 'attack' ? `⚔ ${intent.amount}` : intent.type === 'weak' ? '☠ WEAK' : `🛡 ${intent.amount}`;
-      return `<div class="enemy-card ${state.selected !== null ? 'targetable' : ''}" data-enemy="${enemy.id}" tabindex="0" role="button" aria-label="Target ${enemy.name}, ${enemy.hp} health. Intent: ${intentText}">
+      const pose = enemy.hp <= 0 ? 'defeat' : enemy.poseUntil > Date.now() ? enemy.pose : 'idle';
+      return `<div class="enemy-card ${state.selected !== null && enemy.hp > 0 ? 'targetable' : ''} ${enemy.hp <= 0 ? 'dead' : ''}" data-enemy="${enemy.id}" tabindex="0" role="button" aria-label="${enemy.hp > 0 ? `Target ${enemy.name}, ${enemy.hp} health. Intent: ${intentText}` : `${enemy.name} defeated`}">
         <div class="enemy-top"><span class="intent">${intentText}</span><span class="intent-label">${intent.type === 'attack' ? 'INTENDS TO STRIKE' : intent.type === 'weak' ? 'INTENDS TO WEAKEN' : 'INTENDS TO GUARD'}</span></div>
-        <img class="enemy-sprite" src="${enemy.image}" alt="" /><span class="enemy-name">${enemy.name}${enemy.exposed ? ` · EXPOSED ${enemy.exposed}` : ''}</span><span class="enemy-health"><i style="width:${Math.max(0, enemy.hp / enemy.maxHp * 100)}%"></i></span></div>`;
+        <img class="enemy-sprite" src="${poseAsset(enemy.image, pose)}" data-idle="${enemy.image}" data-attack="${poseAsset(enemy.image, 'attack')}" data-hit="${poseAsset(enemy.image, 'hit')}" data-defeat="${poseAsset(enemy.image, 'defeat')}" alt="" /><span class="enemy-name">${enemy.name}${enemy.exposed ? ` · EXPOSED ${enemy.exposed}` : ''}</span><span class="enemy-health"><i style="width:${Math.max(0, enemy.hp / enemy.maxHp * 100)}%"></i></span></div>`;
     }).join('');
+    visibleEnemies.filter((enemy) => enemy.hp <= 0 && !enemy.deathFxSpawned).forEach((enemy) => { const element = $(`[data-enemy="${enemy.id}"]`); if (element) { spawnDeathBurst(element); enemy.deathFxSpawned = true; } });
     $$('#hand [data-card]').forEach((el) => { el.addEventListener('click', () => selectCard(Number(el.dataset.card))); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectCard(Number(el.dataset.card)); } }); });
     $$('#enemy-lane [data-enemy]').forEach((el) => { el.addEventListener('click', () => selectEnemy(el.dataset.enemy)); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectEnemy(el.dataset.enemy); } }); });
   }
@@ -307,6 +372,19 @@
     if (enemy.id === 'bone-archer' && state.phase === 'UMBRA') return { type: 'weak', amount: 1 };
     if (enemy.id === 'iron-warden' && state.turn % 2 === 0) return { type: 'block', amount: 8 };
     return { type: 'attack', amount: enemy.damage + enemy.buff };
+  }
+  function poseAsset(image, pose) { return pose === 'idle' ? image : image.replace(/\.png$/i, `-${pose}.png`); }
+  function setSpritePose(sprite, pose, duration = 0) {
+    if (!sprite) return;
+    const source = sprite.dataset[pose] || sprite.dataset.idle;
+    if (!source) return;
+    const token = (Number(sprite.dataset.poseToken) || 0) + 1; sprite.dataset.poseToken = token; sprite.dataset.currentPose = pose; sprite.src = source;
+    if (duration > 0 && pose !== 'defeat') setTimeout(() => { if (Number(sprite.dataset.poseToken) === token) setSpritePose(sprite, 'idle'); }, duration);
+  }
+  function setEnemyPose(enemy, pose, duration = 0) {
+    enemy.pose = pose; enemy.poseUntil = duration > 0 ? Date.now() + duration : 0;
+    const sprite = $(`[data-enemy="${enemy.id}"] .enemy-sprite`); if (sprite) setSpritePose(sprite, pose, duration);
+    if (duration > 0) setTimeout(() => { if (enemy.pose === pose && enemy.poseUntil <= Date.now()) { enemy.pose = 'idle'; enemy.poseUntil = 0; const current = $(`[data-enemy="${enemy.id}"] .enemy-sprite`); if (current) setSpritePose(current, 'idle'); } }, duration + 20);
   }
   function selectCard(index) {
     if (state.busy || state.screen !== 'combat') return;
@@ -331,7 +409,6 @@
     playSound('card');
     const player = $('#player-sprite');
     if (card.type === 'ATTACK') {
-      player.classList.remove('lunge'); void player.offsetWidth; player.classList.add('lunge');
       await cardFlight;
       const hits = card.id === 'twin-edge' ? (state.phase === 'SOL' ? 3 : 2) : card.hits || 1;
       let baseDamage = card.damage || 0;
@@ -339,7 +416,7 @@
       if (card.spendRadiance) { baseDamage = state.radiance * 5; state.radiance = 0; }
       if (state.phase === 'SOL' && card.solDamage) baseDamage = card.solDamage;
       const targets = card.allDamage ? state.enemies.filter((enemy) => enemy.hp > 0) : [target];
-      for (const victim of targets) for (let hit = 0; hit < hits; hit++) { if (victim.hp <= 0) break; await sleep(160); const bonus = baseDamage + state.might; dealDamage(victim, state.weakTurns ? Math.floor(bonus * .75) : bonus); }
+      for (const victim of targets) for (let hit = 0; hit < hits; hit++) { if (victim.hp <= 0) break; await performMelee(player, $(`[data-enemy="${victim.id}"]`)); const bonus = baseDamage + state.might; dealDamage(victim, state.weakTurns ? Math.floor(bonus * .75) : bonus); }
       if (card.exposed && target.hp > 0) target.exposed = Math.max(target.exposed, card.exposed);
       const radiant = state.phase === 'SOL' ? card.solRadiance || 0 : 0; const moonRadiant = state.phase === 'UMBRA' ? card.umbraRadiance || 0 : 0;
       if (radiant || moonRadiant) { const gain = (radiant + moonRadiant) * (state.phase === 'SOL' ? 2 : 1); state.radiance += gain; announce(`The reactor flares: +${gain} Radiance.`, true); }
@@ -348,6 +425,7 @@
     } else {
       player.classList.remove('cast'); void player.offsetWidth; player.classList.add('cast');
       await cardFlight;
+      playSound('spell'); spawnMagicBurst(player);
       if (card.ward) state.ward += state.phase === 'SOL' && card.solWard ? card.solWard : card.ward;
       const gain = (state.phase === 'SOL' ? card.solRadiance || 0 : card.umbraRadiance || 0) * (state.phase === 'SOL' ? 2 : 1); if (gain) state.radiance += gain;
       if (card.draw) drawCards(card.draw);
@@ -355,8 +433,37 @@
       if (card.might) state.might += card.might;
     }
     if (card.shiftPhase) { state.phase = state.phase === 'SOL' ? 'UMBRA' : 'SOL'; phasePulse(); }
-    render(); await sleep(100); state.busy = false;
-    if (state.enemies.every((enemy) => enemy.hp <= 0)) winFight(); else render();
+    render(); await sleep(100);
+    if (state.enemies.every((enemy) => enemy.hp <= 0)) { await sleep(680); state.busy = false; winFight(); } else { state.busy = false; render(); }
+  }
+
+  async function performMelee(player, enemyElement) {
+    if (!player || !enemyElement) { await sleep(180); playSound('sword'); return; }
+    const stage = $('#battle-stage'); const stageRect = stage.getBoundingClientRect(); const from = player.getBoundingClientRect(); const to = enemyElement.getBoundingClientRect();
+    setSpritePose(player, 'attack', 520); player.classList.remove('attack-windup', 'lunge'); void player.offsetWidth; player.classList.add('attack-windup'); playSound('sword'); await sleep(90);
+    player.classList.remove('attack-windup'); void player.offsetWidth; player.classList.add('lunge');
+    enemyElement.classList.remove('enemy-recoil'); void enemyElement.offsetWidth; enemyElement.classList.add('enemy-recoil');
+    const x = from.left + from.width * .73 - stageRect.left; const y = from.top + from.height * .43 - stageRect.top;
+    const dx = to.left + to.width * .47 - stageRect.left - x; const dy = to.top + to.height * .43 - stageRect.top - y;
+    spawnSlash(x, y, dx, dy);
+    $('#battle-stage').classList.add('impact-beat'); setTimeout(() => $('#battle-stage').classList.remove('impact-beat'), 240);
+    await sleep(270);
+  }
+
+  function spawnSlash(x, y, dx, dy) {
+    const fx = $('#battle-vfx'); const slash = document.createElement('span'); slash.className = 'slash-trail';
+    const length = Math.hypot(dx, dy); slash.style.left = x + 'px'; slash.style.top = y + 'px'; slash.style.width = length + 'px'; slash.style.setProperty('--slash-angle', Math.atan2(dy, dx) + 'rad'); fx.append(slash);
+    slash.addEventListener('animationend', () => slash.remove(), { once: true });
+    const spark = document.createElement('span'); spark.className = 'slash-impact'; spark.style.left = (x + dx) + 'px'; spark.style.top = (y + dy) + 'px'; fx.append(spark); spark.addEventListener('animationend', () => spark.remove(), { once: true });
+  }
+
+  function spawnMagicBurst(actor) {
+    const stage = $('#battle-stage').getBoundingClientRect(); const box = actor.getBoundingClientRect(); const burst = document.createElement('span'); burst.className = 'magic-burst'; burst.style.left = (box.left + box.width * .6 - stage.left) + 'px'; burst.style.top = (box.top + box.height * .48 - stage.top) + 'px'; $('#battle-vfx').append(burst); burst.addEventListener('animationend', () => burst.remove(), { once: true });
+  }
+
+  function seedBattleAmbience() {
+    const layer = $('.battle-ambience'); if (!layer || layer.childElementCount) return;
+    for (let i = 0; i < 28; i++) { const mote = document.createElement('i'); mote.className = 'ambient-mote'; mote.style.left = (Math.random() * 100) + '%'; mote.style.top = (22 + Math.random() * 75) + '%'; mote.style.setProperty('--drift', (Math.random() * 90 - 45) + 'px'); mote.style.setProperty('--duration', (5 + Math.random() * 8) + 's'); mote.style.animationDelay = (-Math.random() * 12) + 's'; layer.append(mote); }
   }
 
   function animateCardFlight(source, target, card) {
@@ -380,9 +487,15 @@
   function dealDamage(enemy, amount) {
     if (!enemy || enemy.hp <= 0) return;
     const dealt = Math.max(0, Math.round(amount * (enemy.exposed ? 1.5 : 1))); enemy.hp = Math.max(0, enemy.hp - dealt);
-    const el = $(`[data-enemy="${enemy.id}"]`); if (el) { el.classList.add('hit'); impactBurst(el); const number = document.createElement('span'); number.className = 'enemy-damage'; number.textContent = `-${dealt}`; el.append(number); if (dealt >= 15) $('#battle-stage').classList.add('shake'); setTimeout(() => $('#battle-stage').classList.remove('shake'), 300); }
-    playSound('hit');
-    if (enemy.hp <= 0) { if (el) { el.classList.add('dead'); playSound('death'); } setTimeout(() => { if (state.screen === 'combat') render(); }, 420); }
+    const el = $(`[data-enemy="${enemy.id}"]`); if (el) { if (enemy.hp > 0) setEnemyPose(enemy, 'hit', 560); else { enemy.pose = 'defeat'; enemy.poseUntil = 0; enemy.dyingUntil = Date.now() + 900; setSpritePose(el.querySelector('.enemy-sprite'), 'defeat'); el.classList.add('dead'); } el.classList.add('hit'); impactBurst(el); const number = document.createElement('span'); number.className = 'enemy-damage'; number.textContent = `-${dealt}`; el.append(number); if (dealt >= 15) $('#battle-stage').classList.add('shake'); setTimeout(() => $('#battle-stage').classList.remove('shake'), 300); }
+    playSound(enemyImpactSound(enemy));
+    if (enemy.hp <= 0) { if (el) { playSound('death'); if (enemy.id.includes('goblin')) playSound('goblin'); } setTimeout(() => { if (state.screen === 'combat') render(); }, 920); }
+  }
+
+  function spawnDeathBurst(enemyElement) {
+    const stage = $('#battle-stage').getBoundingClientRect(); const bounds = enemyElement.getBoundingClientRect(); const layer = $('#battle-vfx');
+    const colors = ['#ffd47c', '#e77b67', '#a994ff'];
+    for (let i = 0; i < 12; i++) { const shard = document.createElement('i'); shard.className = 'death-shard'; shard.style.left = (bounds.left + bounds.width * (.34 + Math.random() * .32) - stage.left) + 'px'; shard.style.top = (bounds.top + bounds.height * (.48 + Math.random() * .35) - stage.top) + 'px'; shard.style.setProperty('--shard-x', (Math.random() * 100 - 50) + 'px'); shard.style.setProperty('--shard-y', (-18 - Math.random() * 74) + 'px'); shard.style.setProperty('--shard-color', colors[i % colors.length]); layer.append(shard); }
   }
 
   async function endTurn() {
@@ -394,16 +507,42 @@
     render(); await sleep(220);
     for (const enemy of state.enemies.filter((item) => item.hp > 0)) {
       const intent = getIntent(enemy); if (intent.type === 'attack') {
-        const enemyElement = $(`[data-enemy="${enemy.id}"]`); if (enemyElement) { enemyElement.classList.remove('enemy-lunge'); void enemyElement.offsetWidth; enemyElement.classList.add('enemy-lunge'); } await sleep(180);
+        const enemyElement = $(`[data-enemy="${enemy.id}"]`); setEnemyPose(enemy, 'attack', 560); if (enemyElement) presentEnemyAttack(enemy, enemyElement); await sleep(340);
         const damage = Math.max(0, Math.round(intent.amount * (enemy.weak ? .75 : 1))); const absorbed = Math.min(state.ward, damage); state.ward -= absorbed; const hpDamage = damage - absorbed; state.hp = Math.max(0, state.hp - hpDamage);
-        playSound(absorbed ? 'block' : 'hit');
-        const player = $('#player-sprite'); player.classList.remove('block-flash'); void player.offsetWidth; player.classList.add(absorbed ? 'block-flash' : 'hit'); if (hpDamage >= 15) $('#battle-stage').classList.add('shake'); announce(absorbed ? `Ward absorbs ${absorbed}. ${hpDamage ? `${hpDamage} damage gets through.` : 'No damage taken.'}` : `Kaelen takes ${hpDamage} damage.`, true); render(); await sleep(280);
+        if (absorbed) playSound('block');
+        else {
+          if (enemy.image.includes('bone-archer')) playSound('arrow-hit');
+          else if (enemy.image.includes('moss-slime')) playSound('slime');
+          else playSound('armor-hit');
+          playSound('hero-grunt');
+        }
+        const player = $('#player-sprite'); if (hpDamage > 0) setSpritePose(player, 'hit', 640); player.classList.remove('block-flash'); void player.offsetWidth; player.classList.add(absorbed ? 'block-flash' : 'hit'); if (hpDamage >= 15) $('#battle-stage').classList.add('shake'); announce(absorbed ? `Ward absorbs ${absorbed}. ${hpDamage ? `${hpDamage} damage gets through.` : 'No damage taken.'}` : `Kaelen takes ${hpDamage} damage.`, true); render(); await sleep(280);
       } else if (intent.type === 'weak') { state.weakTurns = 1; announce('The Bone Archer curses you: your attacks are weakened next turn.', true); await sleep(220); }
-      else if (intent.type === 'block') { enemy.buff = 2; announce(`${enemy.name} braces behind its stone armor.`, true); await sleep(220); }
-      if (state.hp <= 0) { loseRun(); state.busy = false; return; }
+      else if (intent.type === 'block') { enemy.buff = 2; if (enemy.image.includes('iron-warden')) playSound('sword-clash'); announce(`${enemy.name} braces behind its stone armor.`, true); await sleep(220); }
+      if (state.hp <= 0) { setSpritePose($('#player-sprite'), 'defeat'); $('#player-sprite').classList.add('hero-fall'); playSound('death'); await sleep(620); loseRun(); state.busy = false; return; }
     }
     state.enemies.forEach((enemy) => { if (enemy.exposed) enemy.exposed--; if (enemy.weak) enemy.weak--; });
     state.phase = state.phase === 'SOL' ? 'UMBRA' : 'SOL'; state.turn++; state.energy = 3; state.ward = 0; $('#battle-stage').classList.remove('shake'); phasePulse(); drawCards(5); await sleep(350); state.busy = false; render(); announce(`Turn ${state.turn}. ${state.phase} rises.`);
+  }
+
+  function spawnSlashFromEnemy(enemyElement) {
+    const stage = $('#battle-stage').getBoundingClientRect(); const from = enemyElement.getBoundingClientRect(); const to = $('#player-sprite').getBoundingClientRect();
+    spawnSlash(from.left + from.width * .25 - stage.left, from.top + from.height * .42 - stage.top, to.left + to.width * .62 - stage.left - (from.left + from.width * .25 - stage.left), to.top + to.height * .42 - stage.top - (from.top + from.height * .42 - stage.top));
+  }
+
+  function presentEnemyAttack(enemy, enemyElement) {
+    enemyElement.classList.remove('enemy-lunge', 'enemy-cast'); void enemyElement.offsetWidth;
+    if (enemy.image.includes('bone-archer')) { enemyElement.classList.add('enemy-cast'); spawnEnemyProjectile(enemyElement, 'arrow'); playSound('arrow'); return; }
+    if (enemy.image.includes('starcult-acolyte')) { enemyElement.classList.add('enemy-cast'); spawnEnemyProjectile(enemyElement, 'spell'); playSound('spell'); return; }
+    if (enemy.image.includes('moss-slime')) { enemyElement.classList.add('enemy-cast'); spawnEnemyProjectile(enemyElement, 'slime'); playSound('goblin-growl'); return; }
+    enemyElement.classList.add('enemy-lunge'); spawnSlashFromEnemy(enemyElement); playSound(enemy.id.includes('goblin') ? 'goblin-growl' : 'sword');
+  }
+
+  function spawnEnemyProjectile(enemyElement, kind) {
+    const stage = $('#battle-stage').getBoundingClientRect(); const from = enemyElement.getBoundingClientRect(); const to = $('#player-sprite').getBoundingClientRect();
+    const projectile = document.createElement('span'); projectile.className = `enemy-projectile ${kind}`; projectile.style.left = (from.left + from.width * .28 - stage.left) + 'px'; projectile.style.top = (from.top + from.height * .42 - stage.top) + 'px';
+    projectile.style.setProperty('--travel-x', (to.left + to.width * .62 - stage.left - (from.left + from.width * .28 - stage.left)) + 'px'); projectile.style.setProperty('--travel-y', (to.top + to.height * .42 - stage.top - (from.top + from.height * .42 - stage.top)) + 'px');
+    $('#battle-vfx').append(projectile); projectile.addEventListener('animationend', () => projectile.remove(), { once: true });
   }
 
   function phasePulse() { const wash = $('#phase-wash'); wash.classList.remove('flash'); void wash.offsetWidth; wash.classList.add('flash'); const dial = $('#phase-dial'); dial.classList.remove('cycle-turn'); void dial.offsetWidth; dial.classList.add('cycle-turn'); setDronePhase(); playSound('phase'); }
@@ -417,7 +556,7 @@
   try { if (localStorage.getItem('hollowstar-run')) $('#resume-run').classList.remove('hidden'); } catch { /* Storage is optional. */ }
   $('#speed-button').addEventListener('click', () => { state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1; $('#speed-button').textContent = `SPEED ${state.speed}×`; });
   $('#music-button').addEventListener('click', () => { if (state.musicEnabled) { stopMusic(); $('#music-button').textContent = 'MUSIC OFF'; } else { startMusic(); $('#music-button').textContent = 'MUSIC ON'; } });
-  $('#sfx-button').addEventListener('click', () => { state.sfxEnabled = !state.sfxEnabled; $('#sfx-button').textContent = state.sfxEnabled ? 'SFX ON' : 'SFX OFF'; if (state.sfxEnabled) { ensureAudio(); playTone(523.25, 0.16, 0.025); } else if (sfxBus && audioContext) sfxBus.gain.setTargetAtTime(0, audioContext.currentTime, 0.06); if (state.sfxEnabled && sfxBus) sfxBus.gain.setTargetAtTime(0.82, audioContext.currentTime, 0.06); });
+  $('#sfx-button').addEventListener('click', () => { state.sfxEnabled = !state.sfxEnabled; $('#sfx-button').textContent = state.sfxEnabled ? 'SFX ON' : 'SFX OFF'; if (state.sfxEnabled) { ensureAudio(); if (sfxBus) sfxBus.gain.setTargetAtTime(0.82, audioContext.currentTime, 0.06); playSound('card'); } else if (sfxBus && audioContext) sfxBus.gain.setTargetAtTime(0, audioContext.currentTime, 0.06); });
   document.addEventListener('keydown', (event) => { if (state.screen !== 'combat' || event.repeat) return; if (event.key.toLowerCase() === 'e') endTurn(); if (/^[1-5]$/.test(event.key)) selectCard(Number(event.key) - 1); if (event.key === 'Escape') { state.selected = null; render(); } });
   $('#seed-input').addEventListener('keydown', (event) => { if (event.key === 'Enter') startRun($('#seed-input').value); });
 })();
