@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#100d18" />
+    <title>Hollowstar — The Sunken Halls</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#home" aria-label="Hollowstar home"><span class="brand-mark">✦</span><span>HOLLOWSTAR</span></a>
+        <div class="run-meta"><span class="act-tag">ACT I <b>·</b> THE SUNKEN HALLS</span><span id="seed-label" class="seed-tag">SEED ————</span></div>
+        <div class="top-actions"><button id="speed-button" class="quiet-button" title="Change animation speed">SPEED 1×</button></div>
+      </header>
+
+      <main id="screen-home" class="screen home-screen">
+        <div class="home-art" aria-hidden="true"></div>
+        <div class="home-shade"></div>
+        <section class="home-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> A DELVE INTO THE HOLLOWSTAR <span class="eyebrow-line"></span></div>
+          <h1>HOLLOW<span>STAR</span></h1>
+          <p class="home-subtitle">A dying god. A sunken kingdom. One last descent.</p>
+          <div class="hero-intro"><img src="assets/heroes/kaelen.png" alt="Sir Kaelen, the Sunforged Knight" /><div><span class="small-label">YOUR DELVER</span><h2>Sir Kaelen</h2><p>The Sunforged Knight</p><div class="hero-stats"><span>♥ 80 HP</span><span>✦ Radiance</span></div></div></div>
+          <label class="seed-input-label" for="seed-input">RUN SEED <span>Share this code with a friend</span></label>
+          <div class="seed-entry"><input id="seed-input" value="MOON-4821" maxlength="16" aria-label="Run seed" /><button id="random-seed" class="icon-button" title="Generate a random seed">↻</button></div>
+          <button id="start-run" class="primary-button">DESCEND <span>→</span></button>
+          <button id="resume-run" class="primary-button hidden">RESUME DELVE <span>↻</span></button>
+          <p class="keyboard-note">DESKTOP ONLY <i>·</i> PLAY CARDS WITH YOUR MOUSE <i>·</i> PRESS E TO END YOUR TURN</p>
+        </section>
+        <div class="home-footer"><span>THE STAR FELL 900 YEARS AGO</span><span>—</span><span>IT IS STILL BREATHING</span></div>
+      </main>
+
+      <main id="screen-combat" class="screen combat-screen hidden">
+        <section id="battle-stage" class="battle-stage" aria-label="Battlefield">
+          <div class="stage-vignette"></div><div id="phase-wash" class="phase-wash"></div>
+          <div class="stage-topline"><span id="encounter-label">FIRST DESCENT <i>·</i> HALL OF THE FALLEN</span><span class="floor-label">FLOOR 1 / 5</span></div>
+          <div class="phase-dial" id="phase-dial"><span class="dial-sun">☀</span><span class="dial-orbit"></span><span class="dial-moon">☾</span><div><small>THE CYCLE</small><b id="phase-name">SOL</b><small id="next-phase">NEXT · UMBRA</small></div></div>
+          <div class="player-stage">
+            <div id="player-effects" class="player-effects"></div>
+            <div class="player-stat"><span class="stat-name">SIR KAELEN</span><div class="health-track"><i id="player-health-fill"></i></div><b id="player-health-text">80 / 80</b><span id="player-ward" class="ward-chip hidden">◈ 0</span></div>
+            <img id="player-sprite" class="player-sprite" src="assets/heroes/kaelen.png" alt="Sir Kaelen" />
+            <div class="radiance-counter"><span>✦</span><b id="radiance-count">0</b><small>RADIANCE</small></div>
+          </div>
+          <div id="enemy-lane" class="enemy-lane"></div>
+          <div id="battle-toast" class="battle-toast" aria-live="polite"></div>
+          <div class="stage-bottomline"><span>THE HOLLOWSTAR PULSES BENEATH YOUR FEET</span><span id="turn-label">TURN 1</span></div>
+        </section>
+
+        <section class="combat-controls">
+          <div class="combat-hud">
+            <div class="pile-counter"><span class="pile-icon">▤</span><span><b id="draw-count">0</b><small>DRAW</small></span></div>
+            <div class="energy-display"><span id="energy-orbs" class="energy-orbs"></span><span><b id="energy-count">3 / 3</b><small>ENERGY</small></span></div>
+            <div class="hud-center"><span id="combat-message">Choose a card to begin.</span><span id="selection-hint" class="selection-hint hidden">CHOOSE AN ENEMY</span></div>
+            <div class="pile-counter"><span class="pile-icon">▧</span><span><b id="discard-count">0</b><small>DISCARD</small></span></div>
+            <button id="end-turn" class="end-turn-button">END TURN <span>↵</span></button>
+          </div>
+          <div id="hand" class="hand" aria-label="Your hand"></div>
+          <footer class="combat-footer"><span><kbd>1–5</kbd> SELECT CARD</span><span><kbd>E</kbd> END TURN</span><span>WARD CLEARS WHEN YOUR TURN BEGINS</span><span id="deck-count-label">10 CARD DECK</span></footer>
+        </section>
+      </main>
+
+      <main id="screen-map" class="screen map-screen hidden">
+        <div class="map-backdrop"></div>
+        <section class="map-panel">
+          <div class="map-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span> YOUR DESCENT</span><h1 id="map-act-title">THE SUNKEN HALLS</h1><p id="map-act-subtitle">Choose a path. Every step changes what waits below.</p></div><div class="map-player-status"><span>♥ <b id="map-hp">80 / 80</b></span><span>◆ <b id="map-shards">0 SHARDS</b></span><span>✦ <b id="map-relics">0 RELICS</b></span></div></div>
+          <div class="route-progress" id="route-progress"></div>
+          <div class="path-choice-label"><span id="map-floor-label">FLOOR 1 OF 5</span><span>CHOOSE YOUR NEXT NODE</span></div>
+          <div id="map-node-options" class="map-node-options"></div>
+          <div class="map-legend"><span>⚔ COMBAT</span><span>🔥 CAMPFIRE</span><span>❓ MYSTERY</span><span>⌂ MERCHANT</span><span>◇ VAULT</span><span>♜ ELITE</span></div>
+        </section>
+      </main>
+
+      <main id="screen-node" class="screen node-screen hidden">
+        <div class="node-backdrop"></div>
+        <section class="node-panel"><div class="node-symbol" id="node-symbol">❓</div><span id="node-kicker" class="eyebrow">A MOMENT IN THE DARK</span><h1 id="node-title">A STRANGE SIGN</h1><p id="node-description"></p><div id="node-options" class="node-options"></div><button id="node-leave" class="quiet-button">LEAVE</button></section>
+      </main>
+
+      <section id="screen-reward" class="screen reward-screen hidden">
+        <div class="reward-backdrop"></div>
+        <div class="reward-panel"><span class="eyebrow">THE HALL GROWS QUIET</span><h1 id="reward-title">VICTORY</h1><p id="reward-description">The first wave has fallen. Choose a card to carry deeper.</p><div id="reward-options" class="reward-options"></div><div class="reward-bottom"><span id="reward-skipped-note">Choose one card, or skip the reward.</span><button id="skip-reward" class="quiet-button">SKIP REWARD</button><button id="continue-run" class="primary-button hidden">CONTINUE THE DELVE <span>→</span></button><button id="new-run" class="primary-button hidden">DESCEND AGAIN <span>↻</span></button></div></div>
+      </section>
+
+      <div id="tutorial-pop" class="tutorial-pop hidden" role="status"></div>
+      <div id="toast-region" class="sr-only" aria-live="polite"></div>
+    </div>
+    <script src="game.js" defer></script>
+  </body>
+</html>

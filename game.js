@@ -1,0 +1,316 @@
+(() => {
+  'use strict';
+
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => [...document.querySelectorAll(selector)];
+  const cardCatalog = {
+    strike: { id: 'strike', name: 'Strike', cost: 1, type: 'ATTACK', text: 'Deal 6 damage.', art: 'assets/cards/strike.png', damage: 6 },
+    guard: { id: 'guard', name: 'Guard', cost: 1, type: 'SKILL', text: 'Gain 5 Ward.', art: 'assets/cards/guard.png', ward: 5 },
+    sunbrand: { id: 'sunbrand', name: 'Sunbrand', cost: 2, type: 'ATTACK', text: 'Deal 8 damage. Apply 2 Exposed.', phase: '☀ SOL · Gain 2 Radiance', art: 'assets/cards/sunbrand.png', damage: 8, exposed: 2, solRadiance: 2 },
+    twinEdge: { id: 'twin-edge', name: 'Twin Edge', cost: 1, type: 'ATTACK', text: 'Deal 4 damage twice.', phase: '☀ SOL · Hit a third time', art: 'assets/cards/strike.png', damage: 4, hits: 2, solHits: 3 },
+    vigilance: { id: 'vigil', name: 'Vigil', cost: 1, type: 'SKILL', text: 'Hold. Gain 7 Ward.', phase: '☾ UMBRA · Gain 1 Radiance', art: 'assets/cards/guard.png', ward: 7, hold: true, umbraRadiance: 1 },
+    dawntide: { id: 'dawntide', name: 'Dawn Tithe', cost: 1, type: 'SKILL', text: 'Gain 4 Ward. Draw 1 card.', phase: '☀ SOL · Gain 1 Radiance', art: 'assets/cards/sunbrand.png', ward: 4, draw: 1, solRadiance: 1 },
+    starforged: { id: 'starforged', name: 'Starforged Plate', cost: 2, type: 'POWER', text: 'At turn end, gain 3 Ward.', art: 'assets/cards/guard.png', power: 'starforged' },
+    shieldBash: { id: 'shield-bash', name: 'Shield Bash', cost: 1, type: 'ATTACK', text: 'Deal damage equal to your Ward.', art: 'assets/cards/guard.png', damageByWard: true },
+    searingCut: { id: 'searing-cut', name: 'Searing Cut', cost: 2, type: 'ATTACK', text: 'Deal 11 damage.', phase: '☀ SOL · Deal 15 instead', art: 'assets/cards/strike.png', damage: 11, solDamage: 15 },
+    dawnbreaker: { id: 'dawnbreaker', name: 'Dawnbreaker', cost: 2, type: 'ATTACK', text: 'Spend all Radiance. Deal 5 damage per Radiance.', art: 'assets/cards/sunbrand.png', spendRadiance: true },
+    eclipseOath: { id: 'eclipse-oath', name: 'Eclipse Oath', cost: 1, type: 'SKILL', text: 'Fade. Switch the phase. Draw 2 cards.', phase: '☀ SOL · Gain 1 Radiance', art: 'assets/cards/sunbrand.png', draw: 2, solRadiance: 1, shiftPhase: true, fade: true },
+    haloShield: { id: 'halo-shield', name: 'Halo Shield', cost: 2, type: 'SKILL', text: 'Gain 12 Ward.', phase: '☀ SOL · Gain 16 Ward instead', art: 'assets/cards/guard.png', ward: 12, solWard: 16 },
+    solarFlare: { id: 'solar-flare', name: 'Solar Flare', cost: 2, type: 'ATTACK', text: 'Deal 7 damage to all enemies.', phase: '☀ SOL · Deal 10 to all', art: 'assets/cards/sunbrand.png', damage: 7, solDamage: 10, allDamage: true },
+    oathkeepersVow: { id: 'oathkeepers-vow', name: 'Oathkeeper’s Vow', cost: 1, type: 'POWER', text: 'Gain 2 Might for this fight.', phase: '☾ UMBRA · Gain 1 Radiance', art: 'assets/cards/guard.png', might: 2, umbraRadiance: 1 },
+    cometCharge: { id: 'comet-charge', name: 'Comet Charge', cost: 3, type: 'ATTACK', text: 'Deal 22 damage.', phase: '☀ SOL · Deal 28 instead', art: 'assets/cards/strike.png', damage: 22, solDamage: 28 },
+    nightWatch: { id: 'night-watch', name: 'Night Watch', cost: 1, type: 'SKILL', text: 'Gain 5 Ward.', phase: '☾ UMBRA · Gain 1 Radiance', art: 'assets/cards/guard.png', ward: 5, umbraRadiance: 1 },
+    lanternLight: { id: 'lantern-light', name: 'Lantern Light', cost: 1, type: 'SKILL', text: 'Gain 6 Ward. Draw 1 card.', art: 'assets/cards/guard.png', ward: 6, draw: 1 },
+  };
+  const enemiesCatalog = [
+    { id: 'crypt-goblin', name: 'Crypt Goblin', hp: 14, maxHp: 14, damage: 6, image: 'assets/enemies/crypt-goblin.png', intent: 'attack' },
+    { id: 'bone-archer', name: 'Bone Archer', hp: 22, maxHp: 22, damage: 10, image: 'assets/enemies/bone-archer.png', intent: 'attack' },
+    { id: 'moss-slime', name: 'Moss Slime', hp: 30, maxHp: 30, damage: 7, image: 'assets/enemies/moss-slime.png', intent: 'attack' },
+  ];
+  const rewardPool = ['twinEdge', 'vigilance', 'dawntide', 'starforged', 'shieldBash', 'searingCut', 'dawnbreaker', 'eclipseOath', 'haloShield', 'solarFlare', 'oathkeepersVow', 'cometCharge', 'nightWatch', 'lanternLight'];
+  const acts = {
+    1: { title: 'THE SUNKEN HALLS', subtitle: 'Mossy crypts, torchlight, and the first whispers of the fallen star.', boss: 'The Lantern King', theme: 'SUNKEN HALLS' },
+    2: { title: 'THE CRYSTAL DEEP', subtitle: 'Fungal forests and living crystal beneath the old kingdom.', boss: 'Mother of Shards', theme: 'CRYSTAL DEEP' },
+    3: { title: 'THE HOLLOW CORE', subtitle: 'A dead starship-heart still hums in the dark.', boss: 'The Fallen Star', theme: 'HOLLOW CORE' },
+  };
+  const nodeDefs = {
+    fight: { icon: '⚔', name: 'Skirmish', description: 'A patrol blocks the way. Win to claim Shards and a card choice.' },
+    elite: { icon: '♜', name: 'Elite', description: 'A dangerous guardian holds a rare reward.' },
+    event: { icon: '❓', name: 'Mystery', description: 'Something stirs in a forgotten side chamber.' },
+    campfire: { icon: '🔥', name: 'Campfire', description: 'Rest and recover, or forge one card in your deck.' },
+    merchant: { icon: '⌂', name: 'Merchant', description: 'Trade Shards for supplies and strange relics.' },
+    vault: { icon: '◇', name: 'Vault', description: 'An old star-vault waits, unopened.' },
+    boss: { icon: '♛', name: 'Act Boss', description: 'The ruler of this depth stands between you and the next act.' },
+  };
+  const relicPool = ['Cracked Sundial', 'Star Shard', 'Moss Heart', 'Void-Touched Lantern', 'Knight’s Signet'];
+  const state = { seed: 'MOON-4821', rng: 1, act: 1, floor: 1, hp: 80, maxHp: 80, ward: 0, radiance: 0, weakTurns: 0, energy: 3, phase: 'SOL', turn: 1, deck: [], drawPile: [], discardPile: [], hand: [], enemies: [], powers: [], relics: [], shards: 0, selected: null, busy: false, speed: 1, sound: false, screen: 'home', reward: [], rewardChosen: false, currentNode: 'fight', sundialReady: false, mapOptions: [], mapOptionsFloor: 0 };
+
+  function hashSeed(seed) { let h = 2166136261; for (const char of seed) { h ^= char.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0 || 1; }
+  function random() { state.rng = (state.rng * 1664525 + 1013904223) >>> 0; return state.rng / 4294967296; }
+  function shuffle(list) { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; }
+  function cloneCard(id) { return { ...cardCatalog[id], instance: `${id}-${Math.random().toString(36).slice(2, 8)}` }; }
+  function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms / state.speed)); }
+  function announce(message, toast = false) { $('#combat-message').textContent = message; $('#toast-region').textContent = message; if (toast) { const el = $('#battle-toast'); el.textContent = message; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); } }
+  function showScreen(name) { state.screen = name; ['home', 'combat', 'map', 'node', 'reward'].forEach((key) => $(`#screen-${key}`).classList.toggle('hidden', key !== name)); }
+
+  function startRun(seedValue) {
+    state.seed = (seedValue || 'MOON-4821').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16) || 'MOON-4821';
+    state.rng = hashSeed(state.seed); state.act = 1; state.floor = 1; state.hp = state.maxHp = 80; state.ward = 0; state.radiance = 0; state.weakTurns = 0; state.turn = 1; state.phase = 'SOL'; state.powers = []; state.relics = []; state.shards = 0; state.rewardChosen = false; state.selected = null; state.busy = false; state.mapOptions = []; state.mapOptionsFloor = 0;
+    state.deck = [...Array(5)].map(() => cloneCard('strike')).concat([...Array(4)].map(() => cloneCard('guard')), [cloneCard('sunbrand')]);
+    $('#seed-label').textContent = `SEED ${state.seed}`; renderMap(); showScreen('map'); saveRun();
+  }
+
+  function saveRun() {
+    const save = { seed: state.seed, rng: state.rng, act: state.act, floor: state.floor, hp: state.hp, maxHp: state.maxHp, deck: state.deck, relics: state.relics, shards: state.shards, mapOptions: state.mapOptions, mapOptionsFloor: state.mapOptionsFloor };
+    try { localStorage.setItem('hollowstar-run', JSON.stringify(save)); $('#resume-run').classList.remove('hidden'); } catch { /* The run remains playable if browser storage is unavailable. */ }
+  }
+  function resumeRun() {
+    try {
+      const save = JSON.parse(localStorage.getItem('hollowstar-run') || 'null'); if (!save || !Array.isArray(save.deck)) return;
+      Object.assign(state, save); state.selected = null; state.busy = false; $('#seed-input').value = state.seed; $('#seed-label').textContent = `SEED ${state.seed}`; renderMap(); showScreen('map');
+    } catch { localStorage.removeItem('hollowstar-run'); }
+  }
+
+  function beginEncounter() {
+    state.drawPile = shuffle(state.deck.map((card) => ({ ...card }))); state.discardPile = []; state.hand = []; state.phase = 'SOL'; state.turn = 1; state.ward = 0; state.radiance = state.relics.includes('Star Shard') ? 1 : 0; state.weakTurns = 0; state.might = 0; state.powers = []; state.energy = 3; state.sundialReady = true; drawCards(5);
+  }
+
+  function drawCards(amount) { for (let i = 0; i < amount; i++) { if (!state.drawPile.length && state.discardPile.length) { state.drawPile = shuffle(state.discardPile.splice(0)); } if (!state.drawPile.length || state.hand.length >= 10) break; state.hand.push(state.drawPile.pop()); } }
+  function showTutorial(text) { const pop = $('#tutorial-pop'); pop.textContent = text; pop.classList.remove('hidden'); setTimeout(() => pop.classList.add('hidden'), 6500); localStorage.setItem('hollowstar-tutorial-seen', '1'); }
+
+  function floorOptions() {
+    if (state.floor === 1) return ['fight'];
+    if (state.floor === 2) return shuffle(['fight', 'event', 'campfire']);
+    if (state.floor === 3) return shuffle(['fight', 'event', 'vault']);
+    if (state.floor === 4) return shuffle(['elite', 'merchant', 'campfire']);
+    if (state.floor === 5) return shuffle(['fight', 'vault', 'event']);
+    return ['boss'];
+  }
+
+  function renderMap() {
+    const act = acts[state.act]; $('#map-act-title').textContent = act.title; $('#map-act-subtitle').textContent = act.subtitle;
+    $('#map-hp').textContent = `${state.hp} / ${state.maxHp}`; $('#map-shards').textContent = `${state.shards} SHARDS`; $('#map-relics').textContent = `${state.relics.length} RELICS`;
+    $('#map-floor-label').textContent = state.floor === 6 ? 'ACT BOSS' : `FLOOR ${state.floor} OF 5`;
+    if (state.mapOptionsFloor !== state.floor) { state.mapOptions = floorOptions(); state.mapOptionsFloor = state.floor; }
+    $('#route-progress').innerHTML = [...Array(6)].map((_, i) => { const floor = i + 1; const icon = floor === 6 ? '♛' : floor === 4 ? '♜' : floor === 3 ? '❓' : '⚔'; const klass = floor < state.floor ? 'done' : floor === state.floor ? 'current' : ''; return `<div class="route-step ${klass} ${floor === 6 ? 'boss' : ''}"><span class="route-dot">${floor < state.floor ? '✓' : icon}</span><span>${floor === 6 ? 'BOSS' : `FLOOR ${floor}`}</span></div>`; }).join('');
+    $('#map-node-options').innerHTML = state.mapOptions.map((type) => { const node = nodeDefs[type]; const copy = type === 'boss' ? `${act.boss} waits at the end of this act.` : node.description; return `<button class="map-node" data-node="${type}"><span class="map-node-icon">${node.icon}</span><strong>${type === 'boss' ? act.boss : node.name}</strong><small>${copy}</small></button>`; }).join('');
+    $$('#map-node-options [data-node]').forEach((button) => button.addEventListener('click', () => chooseNode(button.dataset.node)));
+  }
+
+  function chooseNode(type) {
+    state.currentNode = type;
+    if (type === 'fight' || type === 'elite' || type === 'boss') { launchEncounter(type); return; }
+    openNode(type);
+  }
+
+  function makeEnemy(id, name, hp, damage, image, extra = {}) { return { id, name, hp, maxHp: hp, damage, image, intent: 'attack', exposed: 0, weak: 0, buff: 0, ...extra }; }
+  function encounterRoster(type) {
+    if (type === 'boss') {
+      if (state.act === 1) return [makeEnemy('lantern-king', 'The Lantern King', 105, 12, 'assets/enemies/starcult-acolyte.png', { boss: true })];
+      if (state.act === 2) return [makeEnemy('mother-of-shards', 'Mother of Shards', 120, 11, 'assets/enemies/moss-slime.png', { boss: true })];
+      return [makeEnemy('fallen-star', 'The Fallen Star', 135, 13, 'assets/enemies/iron-warden.png', { boss: true })];
+    }
+    if (type === 'elite') return [makeEnemy('iron-warden', 'Iron Warden', 75, 25, 'assets/enemies/iron-warden.png', { elite: true })];
+    if (state.act === 1) {
+      if (state.floor === 1) return enemiesCatalog.map((enemy) => makeEnemy(enemy.id, enemy.name, enemy.hp, enemy.damage, enemy.image));
+      if (state.floor === 2) return [makeEnemy('crypt-goblin', 'Crypt Goblin', 14, 6, 'assets/enemies/crypt-goblin.png'), makeEnemy('bone-archer', 'Bone Archer', 22, 10, 'assets/enemies/bone-archer.png')];
+      if (state.floor === 3) return [makeEnemy('moss-slime', 'Moss Slime', 30, 7, 'assets/enemies/moss-slime.png'), makeEnemy('starcult-acolyte', 'Starcult Acolyte', 28, 7, 'assets/enemies/starcult-acolyte.png')];
+      return [makeEnemy('starcult-acolyte', 'Starcult Acolyte', 28, 7, 'assets/enemies/starcult-acolyte.png'), makeEnemy('crypt-goblin', 'Crypt Goblin', 14, 6, 'assets/enemies/crypt-goblin.png')];
+    }
+    if (state.act === 2) {
+      if (state.floor % 2) return [makeEnemy('crystal-slime', 'Shard Ooze', 35, 8, 'assets/enemies/moss-slime.png'), makeEnemy('crystal-archer', 'Prism Stalker', 27, 11, 'assets/enemies/bone-archer.png')];
+      return [makeEnemy('crystal-goblin', 'Cave Scavenger', 23, 8, 'assets/enemies/crypt-goblin.png'), makeEnemy('crystal-cultist', 'Shard Acolyte', 33, 8, 'assets/enemies/starcult-acolyte.png')];
+    }
+    if (state.floor % 2) return [makeEnemy('core-warden', 'Core Warden', 47, 12, 'assets/enemies/iron-warden.png')];
+    return [makeEnemy('void-archer', 'Void Archer', 36, 12, 'assets/enemies/bone-archer.png'), makeEnemy('starcult-acolyte', 'Starcult Acolyte', 35, 9, 'assets/enemies/starcult-acolyte.png')];
+  }
+
+  function launchEncounter(type) {
+    state.enemies = encounterRoster(type); beginEncounter(); $('#encounter-label').innerHTML = `${acts[state.act].theme} <i>·</i> ${type === 'boss' ? 'ACT BOSS' : type === 'elite' ? 'ELITE ENCOUNTER' : `FLOOR ${state.floor}`}`;
+    $('#turn-label').textContent = 'TURN 1'; showScreen('combat'); render(); announce('Choose a card. Your enemies are watching.');
+    if (!localStorage.getItem('hollowstar-tutorial-seen')) showTutorial('Play an attack, then click an enemy. Guard gives you Ward. Press E to end your turn.');
+  }
+
+  function openNode(type) {
+    const node = nodeDefs[type]; $('#node-symbol').textContent = node.icon; $('#node-kicker').textContent = `${acts[state.act].theme} · FLOOR ${state.floor}`; $('#node-title').textContent = node.name.toUpperCase(); $('#node-description').textContent = node.description;
+    let choices = [];
+    if (type === 'event') choices = [
+      { title: 'Touch the fallen star', detail: 'Gain 1 Radiance at the start of every fight.', action: () => gainRelic('Star Shard') },
+      { title: 'Search the old reliquary', detail: 'Find 30 Shards, but lose 6 HP to the warding curse.', action: () => { state.shards += 30; state.hp = Math.max(1, state.hp - 6); } },
+    ];
+    if (type === 'campfire') choices = [
+      { title: 'Rest by the flame', detail: `Restore ${Math.ceil(state.maxHp * .3)} HP.`, action: () => { state.hp = Math.min(state.maxHp, state.hp + Math.ceil(state.maxHp * .3)); } },
+      { title: 'Forge a card', detail: 'Upgrade one card in your deck.', action: () => { openForge(); return 'select'; } },
+    ];
+    if (type === 'merchant') choices = [
+      { title: 'Buy a card · Twin Edge', detail: 'Add Twin Edge to your deck.', cost: 35, action: () => state.deck.push(cloneCard('twinEdge')) },
+      { title: 'Buy a relic', detail: 'Choose a random relic.', cost: 65, action: () => gainRelic(relicPool[Math.floor(random() * relicPool.length)]) },
+      { title: 'Remove a card', detail: 'Permanently remove a Strike or Guard.', cost: 50, action: () => { openRemoveCard(); return 'select'; } },
+    ];
+    if (type === 'vault') choices = [{ title: 'Open the star-vault', detail: 'Claim a relic and 25 Shards.', action: () => { gainRelic(relicPool[Math.floor(random() * relicPool.length)]); state.shards += 25; } }];
+    drawNodeChoices(choices);
+    $('#node-leave').onclick = () => { advanceFloor(); };
+    $('#node-leave').textContent = type === 'event' ? 'LEAVE WITHOUT A CHOICE' : 'LEAVE';
+    showScreen('node');
+  }
+
+  function drawNodeChoices(choices) {
+    $('#node-options').innerHTML = choices.map((choice, i) => `<button class="node-choice" data-choice="${i}" ${choice.cost && state.shards < choice.cost ? 'disabled' : ''}><span><strong>${choice.title}</strong><small>${choice.detail}</small></span>${choice.cost ? `<b>${choice.cost} ◈</b>` : '<b>→</b>'}</button>`).join('');
+    $$('#node-options [data-choice]').forEach((button, i) => button.addEventListener('click', () => {
+      const choice = choices[i]; if (choice.cost && state.shards < choice.cost) return;
+      if (choice.cost) state.shards -= choice.cost;
+      const result = choice.action(); if (result === 'select') return;
+      advanceFloor();
+    }));
+  }
+
+  function gainRelic(name) { if (!state.relics.includes(name)) state.relics.push(name); announce(`${name} joins your relics.`, true); }
+  function openForge() {
+    const candidates = state.deck.filter((card) => ['strike', 'guard', 'sunbrand'].includes(card.id) && !card.upgraded);
+    if (!candidates.length) { $('#node-description').textContent = 'Every card you can forge is already at its finest. Choose Rest instead.'; return; }
+    $('#node-title').textContent = 'CHOOSE A CARD TO FORGE'; $('#node-description').textContent = 'The forge adds strength to the selected card for the rest of this run.';
+    $('#node-options').innerHTML = candidates.slice(0, 6).map((card, i) => `<button class="node-choice" data-forge="${i}"><span><strong>${card.name}</strong><small>${card.text}</small></span><b>FORGE</b></button>`).join('');
+    $$('#node-options [data-forge]').forEach((button, i) => button.addEventListener('click', () => { upgradeCard(candidates[i]); advanceFloor(); }));
+  }
+  function upgradeCard(card) { card.upgraded = true; if (card.damage) card.damage += 3; if (card.ward) card.ward += 3; if (card.exposed) card.exposed += 1; card.name += '+'; card.text = card.damage ? `Deal ${card.damage} damage${card.exposed ? `. Apply ${card.exposed} Exposed.` : '.'}` : `Gain ${card.ward} Ward.`; }
+  function openRemoveCard() {
+    const candidates = state.deck.filter((card) => ['strike', 'guard'].includes(card.id));
+    if (!candidates.length) { $('#node-description').textContent = 'There are no basic cards left to remove.'; return; }
+    $('#node-title').textContent = 'REMOVE A CARD'; $('#node-description').textContent = 'Choose one basic card to remove from your deck.';
+    $('#node-options').innerHTML = candidates.slice(0, 8).map((card, i) => `<button class="node-choice" data-remove="${i}"><span><strong>${card.name}</strong><small>${card.text}</small></span><b>REMOVE</b></button>`).join('');
+    $$('#node-options [data-remove]').forEach((button, i) => button.addEventListener('click', () => { const index = state.deck.indexOf(candidates[i]); if (index >= 0) state.deck.splice(index, 1); advanceFloor(); }));
+  }
+
+  function advanceFloor() {
+    if (state.currentNode === 'boss') {
+      if (state.act === 3) { localStorage.removeItem('hollowstar-run'); showFinalVictory(); return; }
+      state.act++; state.floor = 1; state.hp = Math.min(state.maxHp, state.hp + 30); state.shards += 25; state.mapOptionsFloor = 0; renderMap(); showScreen('map'); saveRun(); return;
+    }
+    state.floor++; state.mapOptionsFloor = 0; renderMap(); showScreen('map'); saveRun();
+  }
+
+  function showFinalVictory() {
+    $('#resume-run').classList.add('hidden'); $('#reward-title').textContent = 'THE STAR FALLS SILENT'; $('#reward-description').textContent = 'Kaelen has reached the heart of the Hollowstar and ended its long dream.'; $('#reward-options').innerHTML = ''; $('#reward-skipped-note').textContent = `Seed ${state.seed} · ${state.deck.length} cards · ${state.relics.length} relics · ${state.hp} HP`; $('#skip-reward').classList.add('hidden'); $('#continue-run').classList.add('hidden'); $('#new-run').classList.remove('hidden'); showScreen('reward');
+  }
+
+  function cardMarkup(card, index, reward = false) {
+    const activePhaseText = card.phase ? (card.phase.startsWith('☀') && state.phase === 'SOL' || card.phase.startsWith('☾') && state.phase === 'UMBRA') : false;
+    const typeClass = `type-${card.type.toLowerCase()}`;
+    const cost = reward ? card.cost : effectiveCost(card);
+    return `<article class="card ${typeClass} ${state.selected === index && !reward ? 'selected' : ''} ${!reward && cost > state.energy ? 'disabled' : ''} ${reward ? 'reward-card' : ''}" ${reward ? `data-reward="${index}"` : `data-card="${index}"`} tabindex="0" aria-label="${card.name}, cost ${cost}. ${card.text}">
+      <div class="card-art" style="background-image:url('${card.art || 'assets/cards/strike.png'}')"></div><div class="card-shade"></div><span class="card-cost">${cost}</span><span class="card-type">${card.type}</span>
+      <div class="card-copy"><div class="card-title">${card.name}</div><div class="card-rule"></div><div class="card-description">${card.text}</div>${card.phase ? `<div class="card-phase ${card.phase.startsWith('☾') ? 'umbra' : ''}" style="opacity:${activePhaseText ? 1 : .75}">${card.phase}</div>` : ''}</div></article>`;
+  }
+  function effectiveCost(card) { return state.relics.includes('Cracked Sundial') && state.phase === 'SOL' && state.sundialReady ? 0 : card.cost; }
+
+  function render() {
+    $('#player-health-fill').style.width = `${Math.max(0, state.hp / state.maxHp * 100)}%`; $('#player-health-text').textContent = `${state.hp} / ${state.maxHp}`;
+    $('#player-ward').classList.toggle('hidden', state.ward <= 0); $('#player-ward').textContent = `◈ ${state.ward}`; $('#radiance-count').textContent = state.radiance;
+    $('#energy-count').textContent = `${state.energy} / 3`; $('#energy-orbs').innerHTML = [...Array(3)].map((_, i) => `<i class="${i >= state.energy ? 'empty' : ''}"></i>`).join('');
+    $('#draw-count').textContent = state.drawPile.length; $('#discard-count').textContent = state.discardPile.length; $('#deck-count-label').textContent = `${state.deck.length} CARD DECK`; $('#turn-label').textContent = `TURN ${state.turn}`;
+    $('#phase-name').textContent = state.phase; $('#next-phase').textContent = `NEXT · ${state.phase === 'SOL' ? 'UMBRA' : 'SOL'}`; $('#phase-dial').classList.toggle('umbra', state.phase === 'UMBRA'); $('#battle-stage').classList.toggle('umbra', state.phase === 'UMBRA');
+    $('#hand').innerHTML = state.hand.map((card, i) => cardMarkup(card, i)).join('');
+    $('#selection-hint').classList.toggle('hidden', state.selected === null); if (state.selected !== null) $('#combat-message').textContent = 'Choose an enemy to strike.';
+    const activeEnemies = state.enemies.filter((enemy) => enemy.hp > 0);
+    $('#enemy-lane').innerHTML = activeEnemies.map((enemy) => {
+      const intent = getIntent(enemy); const intentText = intent.type === 'attack' ? `⚔ ${intent.amount}` : intent.type === 'weak' ? '☠ WEAK' : `🛡 ${intent.amount}`;
+      return `<div class="enemy-card ${state.selected !== null ? 'targetable' : ''}" data-enemy="${enemy.id}" tabindex="0" role="button" aria-label="Target ${enemy.name}, ${enemy.hp} health. Intent: ${intentText}">
+        <div class="enemy-top"><span class="intent">${intentText}</span><span class="intent-label">${intent.type === 'attack' ? 'INTENDS TO STRIKE' : intent.type === 'weak' ? 'INTENDS TO WEAKEN' : 'INTENDS TO GUARD'}</span></div>
+        <img class="enemy-sprite" src="${enemy.image}" alt="" /><span class="enemy-name">${enemy.name}${enemy.exposed ? ` · EXPOSED ${enemy.exposed}` : ''}</span><span class="enemy-health"><i style="width:${Math.max(0, enemy.hp / enemy.maxHp * 100)}%"></i></span></div>`;
+    }).join('');
+    $$('#hand [data-card]').forEach((el) => { el.addEventListener('click', () => selectCard(Number(el.dataset.card))); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectCard(Number(el.dataset.card)); } }); });
+    $$('#enemy-lane [data-enemy]').forEach((el) => { el.addEventListener('click', () => selectEnemy(el.dataset.enemy)); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectEnemy(el.dataset.enemy); } }); });
+  }
+
+  function getIntent(enemy) {
+    if (enemy.boss && enemy.hp <= enemy.maxHp / 2 && state.turn % 2 === 0) return { type: 'attack', amount: enemy.damage + 7 };
+    if (enemy.boss && enemy.id === 'mother-of-shards' && state.turn % 3 === 0) return { type: 'block', amount: 12 };
+    if (enemy.id === 'bone-archer' && state.phase === 'UMBRA') return { type: 'weak', amount: 1 };
+    if (enemy.id === 'iron-warden' && state.turn % 2 === 0) return { type: 'block', amount: 8 };
+    return { type: 'attack', amount: enemy.damage + enemy.buff };
+  }
+  function selectCard(index) {
+    if (state.busy || state.screen !== 'combat') return;
+    const card = state.hand[index]; if (!card) return;
+    if (effectiveCost(card) > state.energy) { announce('Not enough energy.'); return; }
+    if (card.type === 'ATTACK') { state.selected = state.selected === index ? null : index; announce(state.selected === null ? 'Card selection cleared.' : 'Choose an enemy to strike.'); render(); return; }
+    playCard(index, null);
+  }
+  function selectEnemy(enemyId) {
+    if (state.busy || state.selected === null) { if (state.selected === null) announce('Choose an attack card first.'); return; }
+    const target = state.enemies.find((enemy) => enemy.id === enemyId && enemy.hp > 0); if (!target) return;
+    const card = state.hand[state.selected]; if (!card || card.type !== 'ATTACK') return;
+    const index = state.selected; state.selected = null; playCard(index, target);
+  }
+
+  async function playCard(index, target) {
+    if (state.busy) return;
+    const card = state.hand[index]; if (!card || effectiveCost(card) > state.energy) return;
+    const cost = effectiveCost(card); state.busy = true; state.energy -= cost; if (cost < card.cost) state.sundialReady = false; state.hand.splice(index, 1); if (!card.fade && card.type !== 'POWER') state.discardPile.push(card); render();
+    const player = $('#player-sprite');
+    if (card.type === 'ATTACK') {
+      player.classList.remove('lunge'); void player.offsetWidth; player.classList.add('lunge');
+      const hits = card.id === 'twin-edge' ? (state.phase === 'SOL' ? 3 : 2) : card.hits || 1;
+      let baseDamage = card.damage || 0;
+      if (card.damageByWard) baseDamage = state.ward;
+      if (card.spendRadiance) { baseDamage = state.radiance * 5; state.radiance = 0; }
+      if (state.phase === 'SOL' && card.solDamage) baseDamage = card.solDamage;
+      const targets = card.allDamage ? state.enemies.filter((enemy) => enemy.hp > 0) : [target];
+      for (const victim of targets) for (let hit = 0; hit < hits; hit++) { if (victim.hp <= 0) break; await sleep(160); const bonus = baseDamage + state.might; dealDamage(victim, state.weakTurns ? Math.floor(bonus * .75) : bonus); }
+      if (card.exposed && target.hp > 0) target.exposed = Math.max(target.exposed, card.exposed);
+      const radiant = state.phase === 'SOL' ? card.solRadiance || 0 : 0; const moonRadiant = state.phase === 'UMBRA' ? card.umbraRadiance || 0 : 0;
+      if (radiant || moonRadiant) { const gain = (radiant + moonRadiant) * (state.phase === 'SOL' ? 2 : 1); state.radiance += gain; announce(`The reactor flares: +${gain} Radiance.`, true); }
+      if (card.power) state.powers.push(card.power);
+      if (card.might) state.might += card.might;
+    } else {
+      player.classList.remove('cast'); void player.offsetWidth; player.classList.add('cast');
+      if (card.ward) state.ward += state.phase === 'SOL' && card.solWard ? card.solWard : card.ward;
+      const gain = (state.phase === 'SOL' ? card.solRadiance || 0 : card.umbraRadiance || 0) * (state.phase === 'SOL' ? 2 : 1); if (gain) state.radiance += gain;
+      if (card.draw) drawCards(card.draw);
+      if (card.power) state.powers.push(card.power);
+      if (card.might) state.might += card.might;
+    }
+    if (card.shiftPhase) { state.phase = state.phase === 'SOL' ? 'UMBRA' : 'SOL'; phasePulse(); }
+    render(); await sleep(100); state.busy = false;
+    if (state.enemies.every((enemy) => enemy.hp <= 0)) winFight(); else render();
+  }
+
+  function dealDamage(enemy, amount) {
+    if (!enemy || enemy.hp <= 0) return;
+    const dealt = Math.max(0, Math.round(amount * (enemy.exposed ? 1.5 : 1))); enemy.hp = Math.max(0, enemy.hp - dealt);
+    const el = $(`[data-enemy="${enemy.id}"]`); if (el) { el.classList.add('hit'); const number = document.createElement('span'); number.className = 'enemy-damage'; number.textContent = `-${dealt}`; el.append(number); if (dealt >= 15) $('#battle-stage').classList.add('shake'); setTimeout(() => $('#battle-stage').classList.remove('shake'), 300); }
+    if (enemy.hp <= 0) { if (el) el.classList.add('dead'); setTimeout(() => { if (state.screen === 'combat') render(); }, 420); }
+  }
+
+  async function endTurn() {
+    if (state.busy || state.screen !== 'combat') return;
+    state.busy = true; state.selected = null; $('#selection-hint').classList.add('hidden');
+    if (state.weakTurns) state.weakTurns--;
+    for (const power of state.powers) if (power === 'starforged') state.ward += 3;
+    const heldCards = state.hand.filter((card) => card.hold); state.discardPile.push(...state.hand.filter((card) => !card.hold)); state.hand = heldCards;
+    render(); await sleep(220);
+    for (const enemy of state.enemies.filter((item) => item.hp > 0)) {
+      const intent = getIntent(enemy); if (intent.type === 'attack') {
+        const damage = Math.max(0, Math.round(intent.amount * (enemy.weak ? .75 : 1))); const absorbed = Math.min(state.ward, damage); state.ward -= absorbed; const hpDamage = damage - absorbed; state.hp = Math.max(0, state.hp - hpDamage);
+        const player = $('#player-sprite'); player.classList.remove('block-flash'); void player.offsetWidth; player.classList.add(absorbed ? 'block-flash' : 'hit'); if (hpDamage >= 15) $('#battle-stage').classList.add('shake'); announce(absorbed ? `Ward absorbs ${absorbed}. ${hpDamage ? `${hpDamage} damage gets through.` : 'No damage taken.'}` : `Kaelen takes ${hpDamage} damage.`, true); render(); await sleep(280);
+      } else if (intent.type === 'weak') { state.weakTurns = 1; announce('The Bone Archer curses you: your attacks are weakened next turn.', true); await sleep(220); }
+      else if (intent.type === 'block') { enemy.buff = 2; announce(`${enemy.name} braces behind its stone armor.`, true); await sleep(220); }
+      if (state.hp <= 0) { loseRun(); state.busy = false; return; }
+    }
+    state.enemies.forEach((enemy) => { if (enemy.exposed) enemy.exposed--; if (enemy.weak) enemy.weak--; });
+    state.phase = state.phase === 'SOL' ? 'UMBRA' : 'SOL'; state.turn++; state.energy = 3; state.ward = 0; $('#battle-stage').classList.remove('shake'); phasePulse(); drawCards(5); await sleep(350); state.busy = false; render(); announce(`Turn ${state.turn}. ${state.phase} rises.`);
+  }
+
+  function phasePulse() { const wash = $('#phase-wash'); wash.classList.remove('flash'); void wash.offsetWidth; wash.classList.add('flash'); }
+  function winFight() { state.busy = false; state.selected = null; state.rewardChosen = false; state.shards += state.currentNode === 'elite' ? 30 : state.currentNode === 'boss' ? 0 : 12; if (state.relics.includes('Moss Heart')) state.hp = Math.min(state.maxHp, state.hp + 2); if (state.currentNode === 'boss') { state.hp = Math.min(state.maxHp, state.hp + 20); gainRelic(relicPool[Math.floor(random() * relicPool.length)]); } state.reward = shuffle(rewardPool.slice()).slice(0, 3).map(cloneCard); $('#reward-title').textContent = state.currentNode === 'boss' ? 'BOSS DEFEATED' : state.currentNode === 'elite' ? 'ELITE DEFEATED' : 'VICTORY'; $('#reward-description').textContent = state.currentNode === 'boss' ? `${acts[state.act].boss} has fallen. Claim a card before choosing the next act.` : state.currentNode === 'elite' ? 'The guardian falls. You find extra Shards and a relic.' : 'The enemies retreat into the crypt. Choose a card to carry deeper.'; if (state.currentNode === 'elite') gainRelic(relicPool[Math.floor(random() * relicPool.length)]); $('#reward-options').innerHTML = state.reward.map((card, i) => cardMarkup(card, i, true)).join(''); $('#reward-options').querySelectorAll('[data-reward]').forEach((el) => el.addEventListener('click', () => chooseReward(Number(el.dataset.reward)))); $('#skip-reward').classList.remove('hidden'); $('#continue-run').classList.add('hidden'); $('#new-run').classList.add('hidden'); $('#reward-skipped-note').textContent = `Victory · +${state.currentNode === 'elite' ? 30 : state.currentNode === 'boss' ? 0 : 12} Shards · choose one card or skip.`; showScreen('reward'); }
+  function chooseReward(index) { if (state.rewardChosen) return; const chosen = state.reward[index]; if (!chosen) return; state.rewardChosen = true; state.deck.push(cloneCard(chosen.id)); $$('#reward-options .reward-card').forEach((card, i) => card.classList.toggle('chosen', i === index)); $('#reward-skipped-note').textContent = `${chosen.name} added to your deck.`; $('#skip-reward').classList.add('hidden'); $('#continue-run').classList.remove('hidden'); $('#continue-run').onclick = advanceFloor; }
+  function skipReward() { if (state.rewardChosen) return; state.rewardChosen = true; $('#reward-skipped-note').textContent = 'You leave the reward behind.'; $('#skip-reward').classList.add('hidden'); $('#continue-run').classList.remove('hidden'); $('#continue-run').onclick = advanceFloor; }
+  function loseRun() { localStorage.removeItem('hollowstar-run'); $('#resume-run').classList.add('hidden'); $('#reward-title').textContent = 'THE HALLS CLAIM YOU'; $('#reward-description').textContent = 'Kaelen’s light fades beneath the fallen star.'; $('#reward-options').innerHTML = ''; $('#reward-skipped-note').textContent = `Seed ${state.seed} · reached turn ${state.turn}`; $('#skip-reward').classList.add('hidden'); $('#continue-run').classList.add('hidden'); $('#new-run').classList.remove('hidden'); showScreen('reward'); }
+  function randomSeed() { const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let out = ''; for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)]; $('#seed-input').value = `STAR-${out}`; }
+
+  $('#start-run').addEventListener('click', () => startRun($('#seed-input').value)); $('#resume-run').addEventListener('click', resumeRun); $('#random-seed').addEventListener('click', randomSeed); $('#end-turn').addEventListener('click', endTurn); $('#skip-reward').addEventListener('click', skipReward); $('#new-run').addEventListener('click', () => { $('#seed-input').value = state.seed; showScreen('home'); });
+  try { if (localStorage.getItem('hollowstar-run')) $('#resume-run').classList.remove('hidden'); } catch { /* Storage is optional. */ }
+  $('#speed-button').addEventListener('click', () => { state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1; $('#speed-button').textContent = `SPEED ${state.speed}×`; });
+  document.addEventListener('keydown', (event) => { if (state.screen !== 'combat' || event.repeat) return; if (event.key.toLowerCase() === 'e') endTurn(); if (/^[1-5]$/.test(event.key)) selectCard(Number(event.key) - 1); if (event.key === 'Escape') { state.selected = null; render(); } });
+  $('#seed-input').addEventListener('keydown', (event) => { if (event.key === 'Enter') startRun($('#seed-input').value); });
+})();
