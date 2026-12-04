@@ -43,13 +43,92 @@
     boss: { icon: '♛', name: 'Act Boss', description: 'The ruler of this depth stands between you and the next act.' },
   };
   const relicPool = ['Cracked Sundial', 'Star Shard', 'Moss Heart', 'Void-Touched Lantern', 'Knight’s Signet'];
-  const state = { seed: 'MOON-4821', rng: 1, act: 1, floor: 1, hp: 80, maxHp: 80, ward: 0, radiance: 0, weakTurns: 0, energy: 3, phase: 'SOL', turn: 1, deck: [], drawPile: [], discardPile: [], hand: [], enemies: [], powers: [], relics: [], shards: 0, selected: null, busy: false, speed: 1, sound: false, screen: 'home', reward: [], rewardChosen: false, currentNode: 'fight', sundialReady: false, mapOptions: [], mapOptionsFloor: 0 };
+  const state = { seed: 'MOON-4821', rng: 1, act: 1, floor: 1, hp: 80, maxHp: 80, ward: 0, radiance: 0, weakTurns: 0, energy: 3, phase: 'SOL', turn: 1, deck: [], drawPile: [], discardPile: [], hand: [], enemies: [], powers: [], relics: [], shards: 0, selected: null, busy: false, speed: 1, musicEnabled: false, sfxEnabled: false, screen: 'home', reward: [], rewardChosen: false, currentNode: 'fight', sundialReady: false, mapOptions: [], mapOptionsFloor: 0 };
+  let audioContext = null;
+  let audioBus = null;
+  let musicBus = null;
+  let sfxBus = null;
+  let musicTimer = null;
+  let musicStep = 0;
+  let droneOscillators = [];
 
   function hashSeed(seed) { let h = 2166136261; for (const char of seed) { h ^= char.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0 || 1; }
   function random() { state.rng = (state.rng * 1664525 + 1013904223) >>> 0; return state.rng / 4294967296; }
   function shuffle(list) { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; }
   function cloneCard(id) { return { ...cardCatalog[id], instance: `${id}-${Math.random().toString(36).slice(2, 8)}` }; }
   function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms / state.speed)); }
+
+  function ensureAudio() {
+    if (audioContext) { if (audioContext.state === 'suspended') audioContext.resume(); return true; }
+    const AudioApi = window.AudioContext || window.webkitAudioContext;
+    if (!AudioApi) { announce('This browser does not support game audio.'); return false; }
+    audioContext = new AudioApi();
+    const compressor = audioContext.createDynamicsCompressor(); compressor.threshold.value = -22; compressor.ratio.value = 3; compressor.connect(audioContext.destination);
+    audioBus = audioContext.createGain(); audioBus.gain.value = 0.82; audioBus.connect(compressor);
+    musicBus = audioContext.createGain(); musicBus.gain.value = 0; musicBus.connect(audioBus);
+    sfxBus = audioContext.createGain(); sfxBus.gain.value = state.sfxEnabled ? 0.82 : 0; sfxBus.connect(audioBus);
+    const delay = audioContext.createDelay(1.4); delay.delayTime.value = 0.42;
+    const feedback = audioContext.createGain(); feedback.gain.value = 0.18;
+    const wet = audioContext.createGain(); wet.gain.value = 0.2;
+    delay.connect(feedback); feedback.connect(delay); delay.connect(wet); wet.connect(musicBus);
+    musicBus.delayNode = delay;
+    return true;
+  }
+
+  function playTone(frequency, duration = 0.32, volume = 0.035, type = 'sine', endFrequency = frequency) {
+    if (!state.sfxEnabled || !ensureAudio()) return;
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator(); const gain = audioContext.createGain(); const filter = audioContext.createBiquadFilter();
+    oscillator.type = type; oscillator.frequency.setValueAtTime(frequency, now); oscillator.frequency.exponentialRampToValueAtTime(Math.max(30, endFrequency), now + duration);
+    filter.type = 'lowpass'; filter.frequency.value = 2200; gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(volume, now + 0.025); gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    oscillator.connect(filter); filter.connect(gain); gain.connect(sfxBus); oscillator.start(now); oscillator.stop(now + duration + 0.03);
+  }
+
+  function playSound(name) {
+    if (!state.sfxEnabled) return;
+    if (name === 'card') playTone(360, 0.18, 0.022, 'sawtooth', 110);
+    if (name === 'hit') { playTone(145, 0.24, 0.07, 'triangle', 68); playTone(490, 0.12, 0.022, 'sine', 190); }
+    if (name === 'block') { playTone(420, 0.16, 0.04, 'triangle', 205); playTone(740, 0.12, 0.018, 'sine', 620); }
+    if (name === 'phase') { playTone(state.phase === 'SOL' ? 520 : 390, 0.72, 0.026, 'sine', state.phase === 'SOL' ? 1040 : 195); }
+    if (name === 'death') { playTone(300, 0.48, 0.045, 'triangle', 72); }
+  }
+
+  function setDronePhase() {
+    if (!audioContext || !state.musicEnabled || !droneOscillators.length) return;
+    const notes = state.phase === 'SOL' ? [73.42, 110, 146.83] : [69.3, 103.83, 138.59];
+    droneOscillators.forEach((oscillator, index) => oscillator.frequency.setTargetAtTime(notes[index], audioContext.currentTime, 1.2));
+  }
+
+  function musicPluck() {
+    if (!audioContext || !state.musicEnabled) return;
+    const solNotes = [293.66, 349.23, 440, 523.25, 440, 349.23, 329.63, 261.63];
+    const umbraNotes = [277.18, 329.63, 415.3, 493.88, 415.3, 329.63, 311.13, 246.94];
+    const note = (state.phase === 'SOL' ? solNotes : umbraNotes)[musicStep % 8];
+    const now = audioContext.currentTime; const oscillator = audioContext.createOscillator(); const envelope = audioContext.createGain(); const filter = audioContext.createBiquadFilter();
+    oscillator.type = 'sine'; oscillator.frequency.value = note; filter.type = 'lowpass'; filter.frequency.value = 1500;
+    envelope.gain.setValueAtTime(0.0001, now); envelope.gain.exponentialRampToValueAtTime(0.045, now + 0.08); envelope.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+    oscillator.connect(filter); filter.connect(envelope); envelope.connect(musicBus); if (musicBus.delayNode) envelope.connect(musicBus.delayNode);
+    oscillator.start(now); oscillator.stop(now + 2.25); musicStep++;
+  }
+
+  function startMusic() {
+    if (!ensureAudio()) return;
+    state.musicEnabled = true;
+    const now = audioContext.currentTime;
+    musicBus.gain.cancelScheduledValues(now); musicBus.gain.setTargetAtTime(0.24, now, 0.8);
+    if (!droneOscillators.length) {
+      const notes = [73.42, 110, 146.83];
+      droneOscillators = notes.map((frequency, index) => { const oscillator = audioContext.createOscillator(); const gain = audioContext.createGain(); oscillator.type = index === 0 ? 'triangle' : 'sine'; oscillator.frequency.value = frequency; oscillator.detune.value = index === 1 ? -4 : index === 2 ? 5 : 0; gain.gain.value = index === 0 ? 0.06 : 0.025; oscillator.connect(gain); gain.connect(musicBus); oscillator.start(); return oscillator; });
+    }
+    setDronePhase(); musicPluck(); clearInterval(musicTimer); musicTimer = setInterval(musicPluck, 2600);
+  }
+
+  function stopMusic() {
+    state.musicEnabled = false; clearInterval(musicTimer); musicTimer = null;
+    if (!audioContext || !musicBus) return;
+    const now = audioContext.currentTime; musicBus.gain.cancelScheduledValues(now); musicBus.gain.setTargetAtTime(0.0001, now, 0.35);
+    droneOscillators.forEach((oscillator) => { try { oscillator.stop(now + 1.2); } catch {} }); droneOscillators = [];
+  }
   function announce(message, toast = false) { $('#combat-message').textContent = message; $('#toast-region').textContent = message; if (toast) { const el = $('#battle-toast'); el.textContent = message; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); } }
   function showScreen(name) { state.screen = name; ['home', 'combat', 'map', 'node', 'reward'].forEach((key) => $(`#screen-${key}`).classList.toggle('hidden', key !== name)); }
 
@@ -246,10 +325,14 @@
   async function playCard(index, target) {
     if (state.busy) return;
     const card = state.hand[index]; if (!card || effectiveCost(card) > state.energy) return;
+    const cardElement = $(`[data-card="${index}"]`); const targetElement = target ? $(`[data-enemy="${target.id}"]`) : $('#player-sprite');
+    const cardFlight = animateCardFlight(cardElement, targetElement, card);
     const cost = effectiveCost(card); state.busy = true; state.energy -= cost; if (cost < card.cost) state.sundialReady = false; state.hand.splice(index, 1); if (!card.fade && card.type !== 'POWER') state.discardPile.push(card); render();
+    playSound('card');
     const player = $('#player-sprite');
     if (card.type === 'ATTACK') {
       player.classList.remove('lunge'); void player.offsetWidth; player.classList.add('lunge');
+      await cardFlight;
       const hits = card.id === 'twin-edge' ? (state.phase === 'SOL' ? 3 : 2) : card.hits || 1;
       let baseDamage = card.damage || 0;
       if (card.damageByWard) baseDamage = state.ward;
@@ -264,6 +347,7 @@
       if (card.might) state.might += card.might;
     } else {
       player.classList.remove('cast'); void player.offsetWidth; player.classList.add('cast');
+      await cardFlight;
       if (card.ward) state.ward += state.phase === 'SOL' && card.solWard ? card.solWard : card.ward;
       const gain = (state.phase === 'SOL' ? card.solRadiance || 0 : card.umbraRadiance || 0) * (state.phase === 'SOL' ? 2 : 1); if (gain) state.radiance += gain;
       if (card.draw) drawCards(card.draw);
@@ -275,11 +359,30 @@
     if (state.enemies.every((enemy) => enemy.hp <= 0)) winFight(); else render();
   }
 
+  function animateCardFlight(source, target, card) {
+    if (!source || !target || !source.animate) return Promise.resolve();
+    const from = source.getBoundingClientRect(); const to = target.getBoundingClientRect();
+    const flight = document.createElement('div'); flight.className = 'card-flight'; flight.setAttribute('aria-hidden', 'true');
+    flight.innerHTML = `<span class="flight-cost">${card.cost}</span><div class="flight-art" style="background-image:url('${card.art || 'assets/cards/strike.png'}')"></div><b>${card.name}</b>`;
+    Object.assign(flight.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` }); document.body.append(flight);
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2); const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const animation = flight.animate([{ transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1 }, { transform: `translate(${dx * 0.55}px,${dy * 0.55}px) scale(.82) rotate(-5deg)`, opacity: 1, offset: 0.68 }, { transform: `translate(${dx}px,${dy}px) scale(.18) rotate(8deg)`, opacity: 0.25 }], { duration: 380 / state.speed, easing: 'cubic-bezier(.18,.72,.25,1)', fill: 'forwards' });
+    return animation.finished.catch(() => {}).then(() => flight.remove());
+  }
+
+  function impactBurst(enemyElement) {
+    if (!enemyElement) return;
+    const burst = document.createElement('span'); burst.className = 'impact-burst';
+    for (let i = 0; i < 8; i++) { const spark = document.createElement('i'); const angle = i * Math.PI / 4; const distance = 24 + (i % 3) * 9; spark.style.setProperty('--spark-x', `${Math.cos(angle) * distance}px`); spark.style.setProperty('--spark-y', `${Math.sin(angle) * distance}px`); burst.append(spark); }
+    enemyElement.append(burst); setTimeout(() => burst.remove(), 520);
+  }
+
   function dealDamage(enemy, amount) {
     if (!enemy || enemy.hp <= 0) return;
     const dealt = Math.max(0, Math.round(amount * (enemy.exposed ? 1.5 : 1))); enemy.hp = Math.max(0, enemy.hp - dealt);
-    const el = $(`[data-enemy="${enemy.id}"]`); if (el) { el.classList.add('hit'); const number = document.createElement('span'); number.className = 'enemy-damage'; number.textContent = `-${dealt}`; el.append(number); if (dealt >= 15) $('#battle-stage').classList.add('shake'); setTimeout(() => $('#battle-stage').classList.remove('shake'), 300); }
-    if (enemy.hp <= 0) { if (el) el.classList.add('dead'); setTimeout(() => { if (state.screen === 'combat') render(); }, 420); }
+    const el = $(`[data-enemy="${enemy.id}"]`); if (el) { el.classList.add('hit'); impactBurst(el); const number = document.createElement('span'); number.className = 'enemy-damage'; number.textContent = `-${dealt}`; el.append(number); if (dealt >= 15) $('#battle-stage').classList.add('shake'); setTimeout(() => $('#battle-stage').classList.remove('shake'), 300); }
+    playSound('hit');
+    if (enemy.hp <= 0) { if (el) { el.classList.add('dead'); playSound('death'); } setTimeout(() => { if (state.screen === 'combat') render(); }, 420); }
   }
 
   async function endTurn() {
@@ -291,7 +394,9 @@
     render(); await sleep(220);
     for (const enemy of state.enemies.filter((item) => item.hp > 0)) {
       const intent = getIntent(enemy); if (intent.type === 'attack') {
+        const enemyElement = $(`[data-enemy="${enemy.id}"]`); if (enemyElement) { enemyElement.classList.remove('enemy-lunge'); void enemyElement.offsetWidth; enemyElement.classList.add('enemy-lunge'); } await sleep(180);
         const damage = Math.max(0, Math.round(intent.amount * (enemy.weak ? .75 : 1))); const absorbed = Math.min(state.ward, damage); state.ward -= absorbed; const hpDamage = damage - absorbed; state.hp = Math.max(0, state.hp - hpDamage);
+        playSound(absorbed ? 'block' : 'hit');
         const player = $('#player-sprite'); player.classList.remove('block-flash'); void player.offsetWidth; player.classList.add(absorbed ? 'block-flash' : 'hit'); if (hpDamage >= 15) $('#battle-stage').classList.add('shake'); announce(absorbed ? `Ward absorbs ${absorbed}. ${hpDamage ? `${hpDamage} damage gets through.` : 'No damage taken.'}` : `Kaelen takes ${hpDamage} damage.`, true); render(); await sleep(280);
       } else if (intent.type === 'weak') { state.weakTurns = 1; announce('The Bone Archer curses you: your attacks are weakened next turn.', true); await sleep(220); }
       else if (intent.type === 'block') { enemy.buff = 2; announce(`${enemy.name} braces behind its stone armor.`, true); await sleep(220); }
@@ -301,7 +406,7 @@
     state.phase = state.phase === 'SOL' ? 'UMBRA' : 'SOL'; state.turn++; state.energy = 3; state.ward = 0; $('#battle-stage').classList.remove('shake'); phasePulse(); drawCards(5); await sleep(350); state.busy = false; render(); announce(`Turn ${state.turn}. ${state.phase} rises.`);
   }
 
-  function phasePulse() { const wash = $('#phase-wash'); wash.classList.remove('flash'); void wash.offsetWidth; wash.classList.add('flash'); }
+  function phasePulse() { const wash = $('#phase-wash'); wash.classList.remove('flash'); void wash.offsetWidth; wash.classList.add('flash'); const dial = $('#phase-dial'); dial.classList.remove('cycle-turn'); void dial.offsetWidth; dial.classList.add('cycle-turn'); setDronePhase(); playSound('phase'); }
   function winFight() { state.busy = false; state.selected = null; state.rewardChosen = false; state.shards += state.currentNode === 'elite' ? 30 : state.currentNode === 'boss' ? 0 : 12; if (state.relics.includes('Moss Heart')) state.hp = Math.min(state.maxHp, state.hp + 2); if (state.currentNode === 'boss') { state.hp = Math.min(state.maxHp, state.hp + 20); gainRelic(relicPool[Math.floor(random() * relicPool.length)]); } state.reward = shuffle(rewardPool.slice()).slice(0, 3).map(cloneCard); $('#reward-title').textContent = state.currentNode === 'boss' ? 'BOSS DEFEATED' : state.currentNode === 'elite' ? 'ELITE DEFEATED' : 'VICTORY'; $('#reward-description').textContent = state.currentNode === 'boss' ? `${acts[state.act].boss} has fallen. Claim a card before choosing the next act.` : state.currentNode === 'elite' ? 'The guardian falls. You find extra Shards and a relic.' : 'The enemies retreat into the crypt. Choose a card to carry deeper.'; if (state.currentNode === 'elite') gainRelic(relicPool[Math.floor(random() * relicPool.length)]); $('#reward-options').innerHTML = state.reward.map((card, i) => cardMarkup(card, i, true)).join(''); $('#reward-options').querySelectorAll('[data-reward]').forEach((el) => el.addEventListener('click', () => chooseReward(Number(el.dataset.reward)))); $('#skip-reward').classList.remove('hidden'); $('#continue-run').classList.add('hidden'); $('#new-run').classList.add('hidden'); $('#reward-skipped-note').textContent = `Victory · +${state.currentNode === 'elite' ? 30 : state.currentNode === 'boss' ? 0 : 12} Shards · choose one card or skip.`; showScreen('reward'); }
   function chooseReward(index) { if (state.rewardChosen) return; const chosen = state.reward[index]; if (!chosen) return; state.rewardChosen = true; state.deck.push(cloneCard(chosen.id)); $$('#reward-options .reward-card').forEach((card, i) => card.classList.toggle('chosen', i === index)); $('#reward-skipped-note').textContent = `${chosen.name} added to your deck.`; $('#skip-reward').classList.add('hidden'); $('#continue-run').classList.remove('hidden'); $('#continue-run').onclick = advanceFloor; }
   function skipReward() { if (state.rewardChosen) return; state.rewardChosen = true; $('#reward-skipped-note').textContent = 'You leave the reward behind.'; $('#skip-reward').classList.add('hidden'); $('#continue-run').classList.remove('hidden'); $('#continue-run').onclick = advanceFloor; }
@@ -311,6 +416,8 @@
   $('#start-run').addEventListener('click', () => startRun($('#seed-input').value)); $('#resume-run').addEventListener('click', resumeRun); $('#random-seed').addEventListener('click', randomSeed); $('#end-turn').addEventListener('click', endTurn); $('#skip-reward').addEventListener('click', skipReward); $('#new-run').addEventListener('click', () => { $('#seed-input').value = state.seed; showScreen('home'); });
   try { if (localStorage.getItem('hollowstar-run')) $('#resume-run').classList.remove('hidden'); } catch { /* Storage is optional. */ }
   $('#speed-button').addEventListener('click', () => { state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1; $('#speed-button').textContent = `SPEED ${state.speed}×`; });
+  $('#music-button').addEventListener('click', () => { if (state.musicEnabled) { stopMusic(); $('#music-button').textContent = 'MUSIC OFF'; } else { startMusic(); $('#music-button').textContent = 'MUSIC ON'; } });
+  $('#sfx-button').addEventListener('click', () => { state.sfxEnabled = !state.sfxEnabled; $('#sfx-button').textContent = state.sfxEnabled ? 'SFX ON' : 'SFX OFF'; if (state.sfxEnabled) { ensureAudio(); playTone(523.25, 0.16, 0.025); } else if (sfxBus && audioContext) sfxBus.gain.setTargetAtTime(0, audioContext.currentTime, 0.06); if (state.sfxEnabled && sfxBus) sfxBus.gain.setTargetAtTime(0.82, audioContext.currentTime, 0.06); });
   document.addEventListener('keydown', (event) => { if (state.screen !== 'combat' || event.repeat) return; if (event.key.toLowerCase() === 'e') endTurn(); if (/^[1-5]$/.test(event.key)) selectCard(Number(event.key) - 1); if (event.key === 'Escape') { state.selected = null; render(); } });
   $('#seed-input').addEventListener('keydown', (event) => { if (event.key === 'Enter') startRun($('#seed-input').value); });
 })();
