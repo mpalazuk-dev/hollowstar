@@ -46,7 +46,7 @@ Pick Hero → Enter Dungeon → [Map → Node → Reward] x N → Boss → next 
 
 The fallen god's heart pulses, and the dungeon swings between **Sol** and **Umbra** every turn.
 
-- Turn 1 is Sol, turn 2 is Umbra, and so on. The phase is always shown on screen, and so is the next one.
+- Turns alternate automatically between Sol and Umbra, beginning with Sol. The phase panel explains the active bonus; there is no hidden or uncertain upcoming phase.
 - Many cards carry a **phase bonus**, shown as a highlighted line:
   > **Starlance** — 1⚡ — Deal 6 damage. **☀ Sol:** Deal 10 instead.
 - Some cards **Hold** (stay in your hand at end of turn), so you can save a card for the right phase.
@@ -86,7 +86,7 @@ MVP ships with **one hero**. Two more come later. Each hero has a small personal
 ### 4.1 Sir Kaelen, the Sunforged Knight (MVP)
 *A paladin in plate armor with a reactor heart.*
 - **HP 80.** Starting deck: 3× Strike, 3× Guard, 1× Sunbrand, 1× Oathkeeper’s Vow, 1× Starward Counter, and 1× Eclipse Feint.
-- **Mechanic: Radiance.** Some cards build Radiance stacks. Others spend them for big effects. Radiance doubles its gain in Sol.
+- **Mechanic: Radiance.** Some cards build Radiance stacks. Others spend them for big effects. Radiance gained from cards is doubled in Sol. In Umbra, cards with a ☾ line use their Umbra effect; other cards work normally.
 - **Archetypes:**
   - *Bulwark*: high Ward, then deal damage equal to your Ward.
   - *Solar Burst*: store Radiance during Umbra and spend it all in Sol.

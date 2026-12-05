@@ -15,7 +15,7 @@
       <header class="topbar">
         <a class="brand" href="#home" aria-label="Hollowstar home"><span class="brand-mark">✦</span><span>HOLLOWSTAR</span></a>
         <div class="run-meta"><span class="act-tag">ACT I <b>·</b> THE SUNKEN HALLS</span><span id="seed-label" class="seed-tag">SEED ————</span></div>
-        <div class="top-actions"><button id="music-button" class="quiet-button" title="Toggle the original ambient score">MUSIC OFF</button><button id="sfx-button" class="quiet-button" title="Toggle game sound effects">SFX OFF</button><button id="speed-button" class="quiet-button" title="Change animation speed">SPEED 1×</button></div>
+        <div class="top-actions"><button id="music-button" class="quiet-button" title="Toggle the original ambient score">MUSIC ON</button><button id="sfx-button" class="quiet-button" title="Toggle game sound effects">SFX ON</button><button id="speed-button" class="quiet-button" title="Change animation speed">SPEED 1×</button></div>
       </header>
 
       <main id="screen-home" class="screen home-screen">
@@ -40,8 +40,8 @@
           <div class="battle-ambience" aria-hidden="true"></div><div id="battle-vfx" class="battle-vfx" aria-hidden="true"></div>
           <div class="stage-vignette"></div><div id="phase-wash" class="phase-wash"></div>
           <div class="stage-topline"><span id="encounter-label">FIRST DESCENT <i>·</i> HALL OF THE FALLEN</span><span class="floor-label">FLOOR 1 / 5</span></div>
-          <div class="phase-dial" id="phase-dial"><span class="dial-sun">☀</span><span class="dial-orbit"></span><span class="dial-moon">☾</span><div><small>THE CYCLE</small><b id="phase-name">SOL</b><small id="next-phase">NEXT · UMBRA</small></div></div>
-          <div class="player-stage">
+          <div class="phase-dial" id="phase-dial" aria-live="polite"><span class="dial-sun">☀</span><span class="dial-orbit"></span><span class="dial-moon">☾</span><div><small>THE ECLIPSE CYCLE</small><small class="cycle-hint">AUTO-SWITCHES EVERY TURN</small><b id="phase-name">SOL</b><small id="phase-rule">RADIANCE GAINS ×2</small></div></div>
+          <div id="player-stage" class="player-stage" aria-label="Drop skill and power cards here">
             <div id="player-effects" class="player-effects"></div>
             <div class="player-stat"><span class="stat-name">SIR KAELEN</span><div class="health-track"><i id="player-health-fill"></i></div><b id="player-health-text">80 / 80</b><span id="player-ward" class="ward-chip hidden">◈ 0</span></div>
             <img id="player-sprite" class="player-sprite" src="assets/heroes/kaelen.png" data-idle="assets/heroes/kaelen.png" data-attack="assets/heroes/kaelen-attack.png" data-hit="assets/heroes/kaelen-hit.png" data-defeat="assets/heroes/kaelen-defeat.png" alt="Sir Kaelen" />
@@ -61,7 +61,7 @@
             <div class="pile-counter"><span class="pile-icon">▧</span><span><b id="discard-count">0</b><small>DISCARD PILE</small></span></div>
             <button id="end-turn" class="end-turn-button">END TURN <span><kbd>E</kbd></span></button>
           </div>
-          <footer class="combat-footer"><span>CLICK OR PRESS <kbd>1–5</kbd> TO PLAY</span><span>WARD FADES AT TURN START</span><span id="deck-count-label">10 CARD DECK</span></footer>
+          <footer class="combat-footer"><span>CLICK OR DRAG · PRESS <kbd>1–5</kbd> TO PLAY</span><span>WARD FADES AT TURN START</span><span id="deck-count-label">10 CARD DECK</span></footer>
         </section>
       </main>
 
