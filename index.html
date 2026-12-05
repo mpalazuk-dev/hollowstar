@@ -52,16 +52,16 @@
           <div class="stage-bottomline"><span>THE HOLLOWSTAR PULSES BENEATH YOUR FEET</span><span id="turn-label">TURN 1</span></div>
         </section>
 
-        <section class="combat-controls">
-          <div class="combat-hud">
-            <div class="pile-counter"><span class="pile-icon">▤</span><span><b id="draw-count">0</b><small>DRAW</small></span></div>
-            <div class="energy-display"><span id="energy-orbs" class="energy-orbs"></span><span><b id="energy-count">3 / 3</b><small>ENERGY</small></span></div>
-            <div class="hud-center"><span id="combat-message">Choose a card to begin.</span><span id="selection-hint" class="selection-hint hidden">CHOOSE AN ENEMY</span></div>
-            <div class="pile-counter"><span class="pile-icon">▧</span><span><b id="discard-count">0</b><small>DISCARD</small></span></div>
-            <button id="end-turn" class="end-turn-button">END TURN <span>↵</span></button>
-          </div>
+        <section class="combat-controls" aria-label="Your hand and turn controls">
           <div id="hand" class="hand" aria-label="Your hand"></div>
-          <footer class="combat-footer"><span><kbd>1–5</kbd> SELECT CARD</span><span><kbd>E</kbd> END TURN</span><span>WARD CLEARS WHEN YOUR TURN BEGINS</span><span id="deck-count-label">10 CARD DECK</span></footer>
+          <div class="combat-hud">
+            <div class="pile-counter"><span class="pile-icon">▤</span><span><b id="draw-count">0</b><small>DRAW PILE</small></span></div>
+            <div class="energy-display"><span id="energy-orbs" class="energy-orbs"></span><span><b id="energy-count">3 / 3</b><small>ENERGY</small></span></div>
+            <div class="hud-center"><span id="combat-message">Choose a card to begin.</span><span id="selection-hint" class="selection-hint hidden">CHOOSE AN ENEMY</span><span id="counter-status" class="counter-status hidden">RIPOSTE READY</span></div>
+            <div class="pile-counter"><span class="pile-icon">▧</span><span><b id="discard-count">0</b><small>DISCARD PILE</small></span></div>
+            <button id="end-turn" class="end-turn-button">END TURN <span><kbd>E</kbd></span></button>
+          </div>
+          <footer class="combat-footer"><span>CLICK OR PRESS <kbd>1–5</kbd> TO PLAY</span><span>WARD FADES AT TURN START</span><span id="deck-count-label">10 CARD DECK</span></footer>
         </section>
       </main>
 

@@ -85,7 +85,7 @@ MVP ships with **one hero**. Two more come later. Each hero has a small personal
 
 ### 4.1 Sir Kaelen, the Sunforged Knight (MVP)
 *A paladin in plate armor with a reactor heart.*
-- **HP 80.** Starting deck: 5× Strike, 4× Guard, 1× Sunbrand.
+- **HP 80.** Starting deck: 3× Strike, 3× Guard, 1× Sunbrand, 1× Oathkeeper’s Vow, 1× Starward Counter, and 1× Eclipse Feint.
 - **Mechanic: Radiance.** Some cards build Radiance stacks. Others spend them for big effects. Radiance doubles its gain in Sol.
 - **Archetypes:**
   - *Bulwark*: high Ward, then deal damage equal to your Ward.
@@ -156,6 +156,12 @@ MVP ships with **one hero**. Two more come later. Each hero has a small personal
 | Comet Charge | 3 | Attack | Deal 22 damage. **Echo.** |
 | Eclipse Oath | 1 | Skill | **Fade.** Switch the phase. Draw 2. |
 | Twin Edge | 1 | Attack | Deal 4 damage twice. **☀ Sol:** three times. |
+| Oathkeeper’s Vow | 1 | Power | Gain 2 Might for this fight. **🌑 Umbra:** Gain 1 Radiance. |
+| Starward Counter | 1 | Skill | Gain 4 Ward. The next foe to hit you takes 6 damage. |
+| Eclipse Feint | 1 | Attack | Deal 4 damage. **☀ Sol:** Deal 7. **🌑 Umbra:** Gain 1 Radiance. |
+| Crescent Arc | 2 | Attack | Deal 3 damage to all enemies. **☀ Sol:** Deal 5 to all. |
+| Radiant Lance | 1 | Attack | Deal 5 damage, plus 2 per Radiance. |
+| Eclipse Engine | 2 | Power | Whenever the cycle enters Umbra, gain 2 Radiance. |
 
 **Act I enemies**
 
@@ -173,7 +179,7 @@ MVP ships with **one hero**. Two more come later. Each hero has a small personal
 
 ## 8. Fight Animations & Presentation
 
-**Layout:** the battle stage is the top 60% of the screen (hero on the left, up to 3 enemies on the right, dungeon backdrop with parallax). The hand fans along the bottom. Energy, draw and discard piles, and the Eclipse dial are on the HUD.
+**Layout:** the battlefield fills roughly the top two-thirds of the screen (hero on the left, up to 3 enemies on the right, dungeon backdrop with parallax). Large, framed playing cards occupy the bottom hand. Energy, draw and discard piles, the combat message, and a prominent End Turn button share a control strip directly below the hand. The Eclipse dial stays in the battlefield.
 
 **Per card play:**
 1. The card lifts, glows, and flies toward its target (or to the center for Skills).
