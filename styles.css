@@ -166,3 +166,39 @@
 .pile-counter small{white-space:nowrap;letter-spacing:.08em;font-size:7px}
 @media(max-width:1100px){.combat-resources .pile-counter{width:74px;min-width:74px}.combat-resources .pile-counter:last-child{width:84px;min-width:84px}}
 @media(max-height:720px){.player-stage{bottom:31%;height:63%}.enemy-lane{bottom:31%;height:63%}}
+
+/* Final readability and layout pass. */
+.phase-dial{top:34px}
+.floor-tag{font-size:10px;letter-spacing:.13em}
+.home-subtitle,.map-heading p,.node-panel>p,.reward-panel>p{font:600 13px/1.5 'Space Grotesk',sans-serif;font-style:normal;letter-spacing:.035em;color:#c0b7c7}
+.help-dialog{width:min(900px,94vw);padding:42px 48px}
+.help-dialog h1{font-size:32px}
+.help-grid{gap:14px}
+.help-grid article{padding:17px 19px}
+.help-grid h2{font-size:14px}
+.help-grid p{font-size:14px;line-height:1.6}
+.help-dialog>.primary-button{font-size:10px;padding:12px 17px}
+.reward-panel{width:min(1020px,96vw);max-height:calc(100vh - 82px);overflow:auto}
+.reward-options{gap:clamp(10px,1.5vw,20px)}
+.reward-options .card{width:min(206px,20vw)!important;height:clamp(210px,25.8vh,258px)!important;min-height:210px}
+.route-step{font-size:10px;letter-spacing:.11em}
+.route-dot{width:38px;height:38px;margin-bottom:9px;font-size:18px}
+.route-step:not(:last-child)::after{top:18px}
+.map-node-icon{font-size:30px}
+.map-node strong{font-size:15px}
+.map-panel .path-choice-label{font-size:10px}
+.enemy-card[data-enemy="lantern-king"]{width:min(42%,330px);max-width:330px}
+.enemy-card[data-enemy="lantern-king"] .enemy-visual{width:100%;max-width:330px}
+.enemy-lane,.enemy-card,.enemy-visual{visibility:visible;opacity:1}
+@media(max-height:720px){.help-dialog{padding:28px 32px}.help-dialog h1{margin-bottom:14px}.help-grid{gap:9px}.help-grid article{padding:12px 15px}.help-grid p{font-size:13px}.reward-options .card{height:210px!important;min-height:210px}}
+.quit-button{border-color:rgba(224,107,101,.42);color:#e5aaa4}.quit-button:hover{border-color:#e06b65;color:#ffd0c9;background:rgba(120,35,40,.2)}
+.quit-confirm{position:absolute;z-index:50;inset:0;display:grid;place-items:center;padding:24px;background:rgba(5,4,8,.78);backdrop-filter:blur(8px)}
+.quit-confirm.hidden{display:none}
+.quit-dialog{width:min(520px,92vw);padding:32px;background:linear-gradient(145deg,rgba(32,25,39,.99),rgba(14,11,18,.99));border:1px solid rgba(232,176,75,.48);box-shadow:0 25px 90px #000;text-align:center}
+.quit-dialog>.eyebrow{justify-content:center;color:#c8a968;font-size:9px}
+.quit-dialog h2{margin:18px 0 8px;color:#f3e1bc;font:700 25px Cinzel,serif;letter-spacing:.06em}
+.quit-dialog p{margin:0 auto 24px;color:#c0b7c7;font:500 14px/1.5 'Space Grotesk',sans-serif}
+.quit-dialog-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.quit-dialog-actions .primary-button,.quit-dialog-actions .quiet-button{min-height:42px;justify-content:center}
+.quit-dialog-actions .primary-button{gap:12px}
+.quit-dialog-actions .quiet-button{font:700 11px Cinzel,serif;letter-spacing:.18em;padding:13px 17px}

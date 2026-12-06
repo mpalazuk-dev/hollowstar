@@ -225,13 +225,15 @@
     droneOscillators.forEach((oscillator) => { try { oscillator.stop(now + 1.2); } catch {} }); droneOscillators = [];
   }
   function announce(message, toast = false) { $('#combat-message').textContent = message; $('#toast-region').textContent = message; if (toast) { const el = $('#battle-toast'); el.textContent = message; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); } }
-  function showScreen(name) { state.screen = name; ['home', 'combat', 'map', 'node', 'reward'].forEach((key) => $(`#screen-${key}`).classList.toggle('hidden', key !== name)); }
+  function showScreen(name) { state.screen = name; ['home', 'combat', 'map', 'node', 'reward'].forEach((key) => $(`#screen-${key}`).classList.toggle('hidden', key !== name)); $('#quit-button').classList.toggle('hidden', name === 'home'); }
 
   function startRun(seedValue) {
-    state.seed = (seedValue || 'MOON-4821').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16) || 'MOON-4821';
+    const freshSeed = `STAR-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    state.seed = (seedValue || freshSeed).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16) || freshSeed;
     ensureAudio(); if (state.musicEnabled) startMusic(); $('#music-button').textContent = state.musicEnabled ? 'MUSIC ON' : 'MUSIC OFF'; $('#sfx-button').textContent = state.sfxEnabled ? 'SFX ON' : 'SFX OFF';
     state.rng = hashSeed(state.seed); state.act = 1; state.floor = 1; state.hp = state.maxHp = 80; state.ward = 0; state.radiance = 0; state.weakTurns = 0; state.turn = 1; state.phase = 'SOL'; state.powers = []; state.relics = []; state.shards = 0; state.rewardChosen = false; state.selected = null; state.busy = false; state.mapOptions = []; state.mapOptionsFloor = 0;
-    state.deck = [...Array(3)].map(() => cloneCard('strike')).concat([...Array(3)].map(() => cloneCard('guard')), [cloneCard('sunbrand'), cloneCard('oathkeepersVow'), cloneCard('starwardCounter'), cloneCard('eclipseFeint')]);
+    const starterVariants = shuffle(['oathkeepersVow', 'starwardCounter', 'eclipseFeint', 'vigilance', 'dawntide', 'crescentArc', 'radiantLance', 'nightWatch']).slice(0, 3);
+    state.deck = [...Array(3)].map(() => cloneCard('strike')).concat([...Array(3)].map(() => cloneCard('guard')), [cloneCard('sunbrand'), ...starterVariants.map(cloneCard)]);
     $('#seed-label').textContent = `SEED ${state.seed}`; renderMap(); showScreen('map'); saveRun();
   }
 
@@ -300,26 +302,49 @@
       return [makeEnemy('fallen-star', 'The Fallen Star', 135, 13, 'assets/enemies/iron-warden.png', { boss: true })];
     }
     if (type === 'elite') return [makeEnemy('iron-warden', 'Iron Warden', 75, 25, 'assets/enemies/iron-warden.png', { elite: true })];
-    if (state.act === 1) {
-      if (state.floor === 1) return enemiesCatalog.map((enemy) => makeEnemy(enemy.id, enemy.name, enemy.hp, enemy.damage, enemy.image));
-      if (state.floor === 2) return [makeEnemy('crypt-goblin', 'Crypt Goblin', 14, 6, 'assets/enemies/crypt-goblin.png'), makeEnemy('bone-archer', 'Bone Archer', 22, 10, 'assets/enemies/bone-archer.png')];
-      if (state.floor === 3) return [makeEnemy('moss-slime', 'Moss Slime', 30, 7, 'assets/enemies/moss-slime.png'), makeEnemy('starcult-acolyte', 'Starcult Acolyte', 28, 7, 'assets/enemies/starcult-acolyte.png')];
-      return [makeEnemy('starcult-acolyte', 'Starcult Acolyte', 28, 7, 'assets/enemies/starcult-acolyte.png'), makeEnemy('crypt-goblin', 'Crypt Goblin', 14, 6, 'assets/enemies/crypt-goblin.png')];
-    }
-    if (state.act === 2) {
-      if (state.floor % 2) return [makeEnemy('crystal-slime', 'Shard Ooze', 35, 8, 'assets/enemies/moss-slime.png'), makeEnemy('crystal-archer', 'Prism Stalker', 27, 11, 'assets/enemies/bone-archer.png')];
-      return [makeEnemy('crystal-goblin', 'Cave Scavenger', 23, 8, 'assets/enemies/crypt-goblin.png'), makeEnemy('crystal-cultist', 'Shard Acolyte', 33, 8, 'assets/enemies/starcult-acolyte.png')];
-    }
-    if (state.floor % 2) return [makeEnemy('core-warden', 'Core Warden', 47, 12, 'assets/enemies/iron-warden.png')];
-    return [makeEnemy('void-archer', 'Void Archer', 36, 12, 'assets/enemies/bone-archer.png'), makeEnemy('starcult-acolyte', 'Starcult Acolyte', 35, 9, 'assets/enemies/starcult-acolyte.png')];
+    const catalogs = {
+      1: [
+        { id: 'crypt-goblin', name: 'Crypt Goblin', hp: 14, damage: 6, image: 'assets/enemies/crypt-goblin.png' },
+        { id: 'bone-archer', name: 'Bone Archer', hp: 22, damage: 10, image: 'assets/enemies/bone-archer.png' },
+        { id: 'moss-slime', name: 'Moss Slime', hp: 30, damage: 7, image: 'assets/enemies/moss-slime.png' },
+        { id: 'starcult-acolyte', name: 'Starcult Acolyte', hp: 28, damage: 7, image: 'assets/enemies/starcult-acolyte.png' },
+      ],
+      2: [
+        { id: 'crystal-slime', name: 'Shard Ooze', hp: 35, damage: 8, image: 'assets/enemies/moss-slime.png' },
+        { id: 'crystal-archer', name: 'Prism Stalker', hp: 27, damage: 11, image: 'assets/enemies/bone-archer.png' },
+        { id: 'crystal-goblin', name: 'Cave Scavenger', hp: 23, damage: 8, image: 'assets/enemies/crypt-goblin.png' },
+        { id: 'crystal-cultist', name: 'Shard Acolyte', hp: 33, damage: 8, image: 'assets/enemies/starcult-acolyte.png' },
+      ],
+      3: [
+        { id: 'core-warden', name: 'Core Warden', hp: 47, damage: 12, image: 'assets/enemies/iron-warden.png' },
+        { id: 'void-archer', name: 'Void Archer', hp: 36, damage: 12, image: 'assets/enemies/bone-archer.png' },
+        { id: 'hollow-cultist', name: 'Hollow Cultist', hp: 35, damage: 9, image: 'assets/enemies/starcult-acolyte.png' },
+        { id: 'starved-ooze', name: 'Starved Ooze', hp: 42, damage: 9, image: 'assets/enemies/moss-slime.png' },
+      ],
+    };
+    const candidates = shuffle((catalogs[state.act] || catalogs[3]).slice());
+    const count = state.act === 1 && state.floor === 1 ? 3 : 2;
+    return candidates.slice(0, count).map((enemy) => {
+      const variance = () => .92 + random() * .16;
+      const hp = Math.max(1, Math.round(enemy.hp * variance()));
+      const damage = Math.max(1, Math.round(enemy.damage * variance()));
+      return makeEnemy(enemy.id, enemy.name, hp, damage, enemy.image);
+    });
   }
 
   function launchEncounter(type) {
     state.busy = false; state.selected = null; pointerCardDrag = null;
+    state.enemies = []; state.hand = []; state.drawPile = []; state.discardPile = [];
+    $('#enemy-lane').replaceChildren();
+    if (!Array.isArray(state.deck) || state.deck.length === 0) {
+      state.deck = [...Array(3)].map(() => cloneCard('strike')).concat([...Array(3)].map(() => cloneCard('guard')), [cloneCard('sunbrand')]);
+    }
     const roster = encounterRoster(type);
     state.enemies = Array.isArray(roster) ? roster.filter((enemy) => enemy && enemy.hp > 0) : [];
     if (!state.enemies.length) { console.error('Encounter roster was empty; loading a mixed fallback patrol.', { type, act: state.act, floor: state.floor }); state.enemies = fallbackEncounterRoster(); }
-    beginEncounter(); $('#turn-label').textContent = 'TURN 1'; showScreen('combat'); render(); announce('Choose a card. Your enemies are watching.');
+    beginEncounter();
+    if (!state.hand.length) { drawCards(Math.min(5, state.deck.length)); }
+    $('#turn-label').textContent = 'TURN 1'; showScreen('combat'); render(); announce('Choose a card. Your enemies are watching.');
     seedBattleAmbience();
     if (!localStorage.getItem('hollowstar-tutorial-seen')) showTutorial('Click an attack, then choose an enemy, or drag it onto a target. Drop skills on Kaelen. Press E to end your turn.');
   }
@@ -661,21 +686,35 @@
   }
 
   function phasePulse() { const wash = $('#phase-wash'); wash.classList.remove('flash'); void wash.offsetWidth; wash.classList.add('flash'); const dial = $('#phase-dial'); dial.classList.remove('cycle-turn'); void dial.offsetWidth; dial.classList.add('cycle-turn'); setDronePhase(); if (state.phase === 'UMBRA') state.powers.filter((power) => typeof power === 'object' && power.id === 'eclipse-engine').forEach((power) => { state.radiance += power.radiance; }); playSound('phase'); }
-  function winFight() { state.busy = false; state.selected = null; state.rewardChosen = false; state.shards += state.currentNode === 'elite' ? 30 : state.currentNode === 'boss' ? 0 : 12; if (state.relics.includes('Moss Heart')) state.hp = Math.min(state.maxHp, state.hp + 2); if (state.currentNode === 'boss') { state.hp = Math.min(state.maxHp, state.hp + 20); gainRelic(relicPool[Math.floor(random() * relicPool.length)]); } state.reward = shuffle(rewardPool.slice()).slice(0, 3).map(cloneCard); $('#reward-title').textContent = state.currentNode === 'boss' ? 'BOSS DEFEATED' : state.currentNode === 'elite' ? 'ELITE DEFEATED' : 'VICTORY'; $('#reward-description').textContent = state.currentNode === 'boss' ? `${acts[state.act].boss} has fallen. Claim a card before choosing the next act.` : state.currentNode === 'elite' ? 'The guardian falls. You find extra Shards and a relic.' : 'The enemies retreat into the crypt. Choose a card to carry deeper.'; if (state.currentNode === 'elite') gainRelic(relicPool[Math.floor(random() * relicPool.length)]); $('#reward-options').innerHTML = state.reward.map((card, i) => cardMarkup(card, i, true)).join(''); $('#reward-options').querySelectorAll('[data-reward]').forEach((el) => el.addEventListener('click', () => chooseReward(Number(el.dataset.reward)))); $('#skip-reward').classList.remove('hidden'); $('#continue-run').classList.add('hidden'); $('#new-run').classList.add('hidden'); $('#reward-skipped-note').textContent = `Victory · +${state.currentNode === 'elite' ? 30 : state.currentNode === 'boss' ? 0 : 12} Shards · choose one card or skip.`; showScreen('reward'); }
+  function winFight() { state.busy = false; state.selected = null; state.rewardChosen = false; state.shards += state.currentNode === 'elite' ? 30 : state.currentNode === 'boss' ? 0 : 12; if (state.relics.includes('Moss Heart')) state.hp = Math.min(state.maxHp, state.hp + 2); if (state.currentNode === 'boss') { state.hp = Math.min(state.maxHp, state.hp + 20); gainRelic(relicPool[Math.floor(random() * relicPool.length)]); } state.reward = shuffle(rewardPool.slice()).slice(0, 3).map(cloneCard); $('#reward-title').textContent = state.currentNode === 'boss' ? 'BOSS DEFEATED' : state.currentNode === 'elite' ? 'ELITE DEFEATED' : 'VICTORY'; $('#reward-description').textContent = state.currentNode === 'boss' ? `${acts[state.act].boss} has fallen. Claim a card before choosing the next act.` : state.currentNode === 'elite' ? 'The guardian falls. You find extra Shards and a relic.' : 'The enemies withdraw. Choose a card or take 8 Shards.'; if (state.currentNode === 'elite') gainRelic(relicPool[Math.floor(random() * relicPool.length)]); $('#reward-options').innerHTML = state.reward.map((card, i) => cardMarkup(card, i, true)).join(''); $('#reward-options').querySelectorAll('[data-reward]').forEach((el) => el.addEventListener('click', () => chooseReward(Number(el.dataset.reward)))); $('#skip-reward').classList.remove('hidden'); $('#skip-reward').textContent = 'SKIP · +8 SHARDS'; $('#continue-run').classList.add('hidden'); $('#new-run').classList.add('hidden'); $('#reward-skipped-note').textContent = `Victory · +${state.currentNode === 'elite' ? 30 : state.currentNode === 'boss' ? 0 : 12} Shards for the fight · choose one card or skip for +8.`; showScreen('reward'); }
   function chooseReward(index) { if (state.rewardChosen) return; const chosen = state.reward[index]; if (!chosen) return; state.rewardChosen = true; state.deck.push(cloneCard(chosen.id)); $$('#reward-options .reward-card').forEach((card, i) => card.classList.toggle('chosen', i === index)); $('#reward-skipped-note').textContent = `${chosen.name} added to your deck.`; $('#skip-reward').classList.add('hidden'); $('#continue-run').classList.remove('hidden'); $('#continue-run').onclick = advanceFloor; }
-  function skipReward() { if (state.rewardChosen) return; state.rewardChosen = true; $('#reward-skipped-note').textContent = 'You leave the reward behind.'; $('#skip-reward').classList.add('hidden'); $('#continue-run').classList.remove('hidden'); $('#continue-run').onclick = advanceFloor; }
+  function skipReward() { if (state.rewardChosen) return; state.rewardChosen = true; state.shards += 8; $('#reward-skipped-note').textContent = 'Card skipped · +8 Shards added to your pouch.'; $('#skip-reward').classList.add('hidden'); saveRun(); $('#continue-run').classList.remove('hidden'); $('#continue-run').onclick = advanceFloor; }
   function loseRun() { playGameOverCue('lose'); localStorage.removeItem('hollowstar-run'); $('#resume-run').classList.add('hidden'); $('#reward-title').textContent = 'THE HALLS CLAIM YOU'; $('#reward-description').textContent = 'Kaelen’s light fades beneath the fallen star.'; $('#reward-options').innerHTML = ''; $('#reward-skipped-note').textContent = `Seed ${state.seed} · reached turn ${state.turn}`; $('#skip-reward').classList.add('hidden'); $('#continue-run').classList.add('hidden'); $('#new-run').classList.remove('hidden'); showScreen('reward'); }
   function randomSeed() { const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let out = ''; for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)]; $('#seed-input').value = `STAR-${out}`; }
 
-  $('#start-run').addEventListener('click', () => startRun($('#seed-input').value)); $('#resume-run').addEventListener('click', resumeRun); $('#random-seed').addEventListener('click', randomSeed); $('#end-turn').addEventListener('click', endTurn); $('#skip-reward').addEventListener('click', skipReward); $('#new-run').addEventListener('click', () => { $('#seed-input').value = state.seed; showScreen('home'); });
+  $('#start-run').addEventListener('click', () => startRun($('#seed-input').value)); $('#resume-run').addEventListener('click', resumeRun); $('#random-seed').addEventListener('click', randomSeed); $('#end-turn').addEventListener('click', endTurn); $('#skip-reward').addEventListener('click', skipReward); $('#new-run').addEventListener('click', () => { $('#seed-input').value = ''; showScreen('home'); });
   try { if (localStorage.getItem('hollowstar-run')) $('#resume-run').classList.remove('hidden'); } catch { /* Storage is optional. */ }
-  $('#speed-button').addEventListener('click', () => { state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1; $('#speed-button').textContent = `SPEED ${state.speed}×`; });
+  $('#speed-button').addEventListener('click', () => { state.speed = state.speed === 1 ? 2 : 1; $('#speed-button').textContent = state.speed === 1 ? 'NORMAL' : 'FAST'; });
   $('#help-button').addEventListener('click', () => { $('#help-panel').classList.remove('hidden'); $('#help-close').focus(); });
+  $('#quit-button').addEventListener('click', () => {
+    if (state.screen === 'home') return;
+    $('#quit-confirm').classList.remove('hidden'); $('#cancel-quit').focus();
+  });
+  function closeQuitConfirm() { $('#quit-confirm').classList.add('hidden'); $('#quit-button').focus(); }
+  function quitRun() {
+    $('#quit-confirm').classList.add('hidden');
+    state.busy = false; state.selected = null; pointerCardDrag = null;
+    clearEncounterState(); state.currentNode = null;
+    showScreen('home');
+  }
+  $('#cancel-quit').addEventListener('click', closeQuitConfirm);
+  $('#confirm-quit').addEventListener('click', quitRun);
+  $('#quit-confirm').addEventListener('click', (event) => { if (event.target === $('#quit-confirm')) closeQuitConfirm(); });
   function closeHelp() { $('#help-panel').classList.add('hidden'); $('#help-button').focus(); }
   $('#help-close').addEventListener('click', closeHelp); $('#help-done').addEventListener('click', closeHelp);
   $('#help-panel').addEventListener('click', (event) => { if (event.target === $('#help-panel')) closeHelp(); });
   $('#music-button').addEventListener('click', () => { if (state.musicEnabled) { stopMusic(); $('#music-button').textContent = 'MUSIC OFF'; } else { startMusic(); $('#music-button').textContent = 'MUSIC ON'; } });
   $('#sfx-button').addEventListener('click', () => { state.sfxEnabled = !state.sfxEnabled; $('#sfx-button').textContent = state.sfxEnabled ? 'SFX ON' : 'SFX OFF'; syncSoundMute(); if (state.sfxEnabled) { ensureAudio(); if (sfxBus) sfxBus.gain.setTargetAtTime(0.82, audioContext.currentTime, 0.06); playSound('card'); } else if (sfxBus && audioContext) sfxBus.gain.setTargetAtTime(0, audioContext.currentTime, 0.06); });
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('#help-panel').classList.contains('hidden')) { closeHelp(); return; } if (state.screen !== 'combat' || event.repeat) return; if (event.key.toLowerCase() === 'e') endTurn(); if (/^[1-5]$/.test(event.key)) selectCard(Number(event.key) - 1); if (event.key === 'Escape') { state.selected = null; render(); } });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('#quit-confirm').classList.contains('hidden')) { closeQuitConfirm(); return; } if (event.key === 'Escape' && !$('#help-panel').classList.contains('hidden')) { closeHelp(); return; } if (state.screen !== 'combat' || event.repeat) return; if (event.key.toLowerCase() === 'e') endTurn(); if (/^[1-5]$/.test(event.key)) selectCard(Number(event.key) - 1); if (event.key === 'Escape') { state.selected = null; render(); } });
   $('#seed-input').addEventListener('keydown', (event) => { if (event.key === 'Enter') startRun($('#seed-input').value); });
 })();

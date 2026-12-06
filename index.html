@@ -15,24 +15,22 @@
       <header class="topbar">
         <a class="brand" href="#home" aria-label="Hollowstar home"><span class="brand-mark">✦</span><span>HOLLOWSTAR</span></a>
         <div class="run-meta"><span id="act-label" class="act-tag">ACT I <b>·</b> THE SUNKEN HALLS</span><span id="floor-label" class="floor-tag">FLOOR 1 / 5</span><span id="seed-label" class="seed-tag">SEED ————</span></div>
-        <div class="top-actions"><button id="help-button" class="quiet-button" aria-haspopup="dialog" aria-controls="help-panel">HELP</button><button id="music-button" class="quiet-button" title="Toggle the ambient score">MUSIC ON</button><button id="sfx-button" class="quiet-button" title="Toggle game sound effects">SFX ON</button><button id="speed-button" class="quiet-button" title="Change animation speed">SPEED 1×</button></div>
+        <div class="top-actions"><button id="help-button" class="quiet-button" aria-haspopup="dialog" aria-controls="help-panel">HELP</button><button id="music-button" class="quiet-button" title="Toggle the ambient score">MUSIC ON</button><button id="sfx-button" class="quiet-button" title="Toggle game sound effects">SFX ON</button><button id="speed-button" class="quiet-button" title="Change animation speed">NORMAL</button><button id="quit-button" class="quiet-button quit-button hidden" title="Quit this run and return home">QUIT</button></div>
       </header>
 
       <main id="screen-home" class="screen home-screen">
         <div class="home-art" aria-hidden="true"></div>
         <div class="home-shade"></div>
         <section class="home-copy">
-          <div class="eyebrow"><span class="eyebrow-line"></span> A DELVE INTO THE HOLLOWSTAR <span class="eyebrow-line"></span></div>
+          <div class="eyebrow"><span class="eyebrow-line"></span> A dying god. A sunken kingdom. One last descent. <span class="eyebrow-line"></span></div>
           <h1>HOLLOW<span>STAR</span></h1>
-          <p class="home-subtitle">A dying god. A sunken kingdom. One last descent.</p>
           <div class="hero-intro"><img src="assets/heroes/kaelen.png" alt="Sir Kaelen, the Sunforged Knight" /><div><span class="small-label">YOUR DELVER</span><h2>Sir Kaelen</h2><p>The Sunforged Knight</p><div class="hero-stats"><span>♥ 80 HP</span><span>✦ Radiance</span></div></div></div>
           <label class="seed-input-label" for="seed-input">RUN SEED <span>Share this code with a friend</span></label>
-          <div class="seed-entry"><input id="seed-input" value="MOON-4821" maxlength="16" aria-label="Run seed" /><button id="random-seed" class="icon-button" title="Generate a random seed">↻</button></div>
+          <div class="seed-entry"><input id="seed-input" value="" placeholder="LEAVE BLANK FOR A RANDOM RUN" maxlength="16" aria-label="Run seed, leave blank for a random run" /><button id="random-seed" class="icon-button" title="Generate a random seed">↻</button></div>
           <button id="start-run" class="primary-button">DESCEND <span>→</span></button>
           <button id="resume-run" class="primary-button hidden">RESUME DELVE <span>↻</span></button>
           <p class="keyboard-note">DESKTOP ONLY <i>·</i> PLAY CARDS WITH YOUR MOUSE <i>·</i> PRESS E TO END YOUR TURN</p>
         </section>
-        <div class="home-footer"><span>THE STAR FELL 900 YEARS AGO</span><span>—</span><span>IT IS STILL BREATHING</span></div>
       </main>
 
       <main id="screen-combat" class="screen combat-screen hidden">
@@ -70,7 +68,6 @@
           <div class="route-progress" id="route-progress"></div>
           <div class="path-choice-label"><span id="map-floor-label">FLOOR 1 OF 5</span><span>CHOOSE YOUR NEXT NODE</span></div>
           <div id="map-node-options" class="map-node-options"></div>
-          <div class="map-legend"><span>⚔ COMBAT</span><span>🔥 CAMPFIRE</span><span>❓ MYSTERY</span><span>⌂ MERCHANT</span><span>◇ VAULT</span><span>♜ ELITE</span></div>
         </section>
       </main>
 
@@ -97,6 +94,15 @@
             <article><h2>Read the enemy</h2><p>The symbol above each enemy shows its intent. The number is its expected attack damage or defense. Defeat threats before they act.</p></article>
           </div>
           <button id="help-done" class="primary-button">BACK TO THE DESCENT <span>→</span></button>
+        </section>
+      </div>
+
+      <div id="quit-confirm" class="quit-confirm hidden" role="dialog" aria-modal="true" aria-labelledby="quit-title" aria-describedby="quit-description">
+        <section class="quit-dialog">
+          <span class="eyebrow"><span class="eyebrow-line"></span> LEAVE THE DESCENT? <span class="eyebrow-line"></span></span>
+          <h2 id="quit-title">Quit this run?</h2>
+          <p id="quit-description">Any unfinished fight or reward will be lost.</p>
+          <div class="quit-dialog-actions"><button id="cancel-quit" class="quiet-button">STAY IN THE RUN</button><button id="confirm-quit" class="primary-button">QUIT TO HOME <span>↗</span></button></div>
         </section>
       </div>
 
