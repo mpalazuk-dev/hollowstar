@@ -94,3 +94,12 @@
 
 .cycle-hint{font-size:7px!important;letter-spacing:.12em!important;color:#c1b6c4!important}
 .card.dragging{pointer-events:none;z-index:20}
+
+/* Larger readable cards get a taller dock; the reduced battlefield keeps all actors in view. */
+.combat-screen{grid-template-rows:minmax(0,1fr) clamp(350px,42vh,450px)}
+.combat-controls{grid-template-rows:minmax(0,1fr) 58px 24px}
+.hand{gap:var(--hand-card-gap,10px)}
+.hand.crowded{gap:var(--hand-card-gap,6px)}
+.hand .card,.hand.crowded .card{width:var(--hand-card-width,clamp(210px,17vw,258px));height:clamp(262px,32.25vh,323px)}
+.enemy-card[data-enemy="crypt-goblin"] .enemy-sprite{transform:scale(.76);transform-origin:50% 100%}
+@media(max-height:720px){.combat-screen{grid-template-rows:minmax(0,1fr) 350px}.combat-controls{grid-template-rows:minmax(0,1fr) 54px 22px}.hand .card,.hand.crowded .card{height:262px}}

@@ -86,10 +86,11 @@
   function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms / state.speed)); }
 
   function ensureAudio() {
-    if (audioContext) { if (audioContext.state === 'suspended') audioContext.resume(); if (state.sfxEnabled) loadSoundSamples(); return true; }
+    if (audioContext) { if (audioContext.state !== 'running') audioContext.resume().catch((error) => console.warn('Hollowstar audio could not resume:', error)); if (sfxBus) sfxBus.gain.setTargetAtTime(state.sfxEnabled ? 0.82 : 0, audioContext.currentTime, 0.04); if (state.sfxEnabled) loadSoundSamples(); return true; }
     const AudioApi = window.AudioContext || window.webkitAudioContext;
     if (!AudioApi) { announce('This browser does not support game audio.'); return false; }
     audioContext = new AudioApi();
+    if (audioContext.state !== 'running') audioContext.resume().catch((error) => console.warn('Hollowstar audio could not start:', error));
     const compressor = audioContext.createDynamicsCompressor(); compressor.threshold.value = -22; compressor.ratio.value = 3; compressor.connect(audioContext.destination);
     audioBus = audioContext.createGain(); audioBus.gain.value = 0.82; audioBus.connect(compressor);
     musicBus = audioContext.createGain(); musicBus.gain.value = 0; musicBus.connect(audioBus);
@@ -120,6 +121,7 @@
 
   function playSample(name, volume = 0.82) {
     if (!state.sfxEnabled || !ensureAudio()) return;
+    if (audioContext.state !== 'running') { audioContext.resume().then(() => { if (state.sfxEnabled) playSample(name, volume); }).catch((error) => console.warn('Hollowstar sound could not resume:', name, error)); return; }
     const buffers = decodedSounds.get(name);
     if (!buffers?.length) { loadSoundSamples()?.then(() => { if (decodedSounds.has(name)) playSample(name, volume); }); return; }
     let index = Math.floor(Math.random() * buffers.length);
@@ -128,7 +130,7 @@
     const source = audioContext.createBufferSource(); const gain = audioContext.createGain();
     source.buffer = buffers[index]; source.playbackRate.value = 0.96 + Math.random() * 0.08;
     gain.gain.value = volume * (0.94 + Math.random() * 0.12);
-    source.connect(gain); gain.connect(sfxBus); source.start();
+    source.connect(gain); gain.connect(sfxBus); try { source.start(); } catch (error) { console.warn('Hollowstar sound could not play:', name, error); }
   }
 
   function playSound(name) {
@@ -404,6 +406,8 @@
     $('#phase-name').textContent = state.phase; $('#phase-rule').textContent = state.phase === 'SOL' ? 'RADIANCE GAINS ×2' : 'CARD-SPECIFIC BONUSES ACTIVE'; $('#phase-dial').classList.toggle('umbra', state.phase === 'UMBRA'); $('#battle-stage').classList.toggle('umbra', state.phase === 'UMBRA');
     $('#hand').innerHTML = state.hand.map((card, i) => cardMarkup(card, i)).join('');
     $('#hand').classList.toggle('crowded', state.hand.length > 6);
+    const handGap = state.hand.length > 6 ? 6 : 10; const availableHandWidth = $('#hand').clientWidth - 32 - handGap * Math.max(0, state.hand.length - 1);
+    $('#hand').style.setProperty('--hand-card-gap', `${handGap}px`); $('#hand').style.setProperty('--hand-card-width', `${Math.max(84, Math.min(258, availableHandWidth / Math.max(1, state.hand.length)))}px`);
     $('#selection-hint').classList.toggle('hidden', state.selected === null); if (state.selected !== null) $('#combat-message').textContent = 'Choose an enemy to strike.';
     const visibleEnemies = state.enemies.filter((enemy) => enemy.hp > 0 || enemy.dyingUntil > Date.now());
     $('#enemy-lane').innerHTML = visibleEnemies.map((enemy) => {
@@ -435,6 +439,8 @@
     else if (!state.busy && card && card.type !== 'ATTACK' && selfElement && effectiveCost(card) <= state.energy) { state.selected = null; playCard(drag.index, null); }
   });
   document.addEventListener('pointercancel', () => { pointerCardDrag?.source?.style.removeProperty('translate'); pointerCardDrag = null; $('#battle-stage').classList.remove('card-dragging'); $$('.dragging,.drag-hover').forEach((node) => { node.classList.remove('dragging', 'drag-hover'); node.style.removeProperty('translate'); }); });
+
+  window.addEventListener('resize', () => { if (state.screen === 'combat') render(); });
 
   function getIntent(enemy) {
     if (enemy.boss && enemy.hp <= enemy.maxHp / 2 && state.turn % 2 === 0) return { type: 'attack', amount: enemy.damage + 7 };
