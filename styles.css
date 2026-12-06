@@ -129,3 +129,40 @@
 @media(max-width:1100px){.combat-hud{padding:0 12px;gap:8px}.combat-resources{gap:5px}.combat-resources .energy-display{width:112px}.combat-resources .pile-counter{width:66px}.turn-end-group{gap:6px}.hand{padding:0 14px}}
 @media(max-height:720px){.combat-screen{grid-template-rows:minmax(0,1fr) 236px}.combat-controls{height:236px;grid-template-rows:157px 57px 22px}.hand{height:157px;min-height:157px}.player-stage{bottom:22%;height:72%}.enemy-lane{bottom:22%;height:67%}}
 @media(max-width:680px){.help-grid{grid-template-columns:1fr}.help-dialog{padding:28px 20px}.top-actions{gap:4px}.top-actions .quiet-button{padding:7px 6px;font-size:7px}.run-meta{display:none}}
+.run-meta{gap:clamp(8px,1.3vw,18px);white-space:nowrap}.floor-tag{color:#d8bb7b;font-size:9px;letter-spacing:.12em}
+.combat-screen{grid-template-rows:minmax(0,1fr) 214px}
+.combat-controls{height:214px;grid-template-rows:157px 57px;overflow:visible}
+.combat-hud{display:flex;grid-template-columns:none;align-items:center;justify-content:space-between;gap:clamp(8px,1.4vw,20px);padding:5px clamp(14px,2vw,24px)}
+.combat-resources{gap:clamp(8px,1vw,14px);flex:0 0 auto}.combat-resources .energy-display{width:clamp(100px,10vw,132px)}.combat-resources .pile-counter{width:clamp(62px,6.5vw,82px)}
+.hud-center{flex:1 1 auto;min-width:0;font:600 12px/1.2 'Space Grotesk',sans-serif;font-style:normal;letter-spacing:.035em;color:#e2d5c4}
+.turn-end-group{gap:clamp(7px,1vw,12px);flex:0 0 auto}.turn-count{white-space:nowrap}.end-turn-button{white-space:nowrap}
+.player-stage{bottom:34%;height:65%;width:34%}.player-sprite{height:82%;max-height:82%;max-width:88%}
+.enemy-lane{bottom:34%;height:65%}.enemy-sprite{max-height:82%;}
+.player-stat{left:0;bottom:0;width:270px;min-height:0;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.health-track{width:100%;margin:0}.player-stat-bottom{display:flex;align-items:center;gap:9px;min-height:24px}.player-stat-bottom>b{font:700 10px 'Space Grotesk',sans-serif;color:#eee4d8;white-space:nowrap}
+.ward-chip{float:none;margin:0;color:#aad7ef;font-size:9px;white-space:nowrap}
+.radiance-counter{position:static;left:auto;bottom:auto;width:auto;height:23px;display:flex;flex-direction:row;gap:4px;justify-content:center;padding:2px 7px;border:1px solid rgba(232,176,75,.4);border-radius:13px;background:rgba(232,176,75,.12);box-shadow:none;white-space:nowrap;margin-left:auto}
+.radiance-counter>span{font-size:11px}.radiance-counter>b{font:700 11px Cinzel,serif}.radiance-counter>small{font-size:7px;letter-spacing:.08em}
+.phase-dial .dial-sun{left:8px;top:15px;z-index:4;display:block;font-size:17px;color:#ffe08a;filter:drop-shadow(0 1px 5px #08060c) drop-shadow(0 0 5px rgba(255,211,112,.65))}.phase-dial .dial-moon{right:8px;top:15px;z-index:4;display:block;font-size:17px;color:#d5c7ff;filter:drop-shadow(0 1px 5px #08060c) drop-shadow(0 0 5px rgba(179,155,255,.7))}
+.stage-topline,.stage-bottomline{display:none}
+@media(max-width:1100px){.combat-hud{gap:8px;padding-inline:12px}.combat-resources{gap:5px}.combat-resources .energy-display{width:104px}.combat-resources .pile-counter{width:60px}.player-stat{width:250px}}
+@media(max-height:720px){.combat-screen{grid-template-rows:minmax(0,1fr) 214px}.combat-controls{height:214px;grid-template-rows:157px 57px}.hand{height:157px;min-height:157px}.player-stage{bottom:35%;height:63%}.enemy-lane{bottom:35%;height:63%}}
+
+/* Tie every actor to the same width-based scale so resizing the stage cannot
+   enlarge Kaelen while the width-constrained enemies shrink. */
+.player-stage{bottom:30%;height:65%}
+.player-sprite{width:min(250px,18vw,88%);height:auto;max-width:88%;max-height:82%}
+.enemy-lane{bottom:30%;height:65%}
+.enemy-card{width:min(30%,250px);min-width:0}
+.enemy-visual{position:relative;display:flex;flex:0 1 auto;align-items:flex-end;justify-content:center;width:100%;max-height:82%}
+.enemy-sprite{display:block;width:100%;height:auto;max-width:100%;max-height:100%}
+.enemy-card[data-enemy="crypt-goblin"] .enemy-visual{width:76%}
+.enemy-card[data-enemy="crypt-goblin"] .enemy-sprite{transform:none}
+.enemy-top{top:auto;bottom:calc(100% - 34px);left:50%;transform:translateX(-50%);z-index:3}
+.phase-dial{top:22px}
+.combat-resources .pile-counter{width:78px;min-width:78px;gap:6px;padding:0 7px;flex:0 0 auto}
+.combat-resources .pile-counter:last-child{width:88px;min-width:88px}
+.pile-icon{display:block;width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.pile-counter small{white-space:nowrap;letter-spacing:.08em;font-size:7px}
+@media(max-width:1100px){.combat-resources .pile-counter{width:74px;min-width:74px}.combat-resources .pile-counter:last-child{width:84px;min-width:84px}}
+@media(max-height:720px){.player-stage{bottom:31%;height:63%}.enemy-lane{bottom:31%;height:63%}}

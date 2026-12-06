@@ -14,7 +14,7 @@
     <div id="app" class="app-shell">
       <header class="topbar">
         <a class="brand" href="#home" aria-label="Hollowstar home"><span class="brand-mark">✦</span><span>HOLLOWSTAR</span></a>
-        <div class="run-meta"><span class="act-tag">ACT I <b>·</b> THE SUNKEN HALLS</span><span id="seed-label" class="seed-tag">SEED ————</span></div>
+        <div class="run-meta"><span id="act-label" class="act-tag">ACT I <b>·</b> THE SUNKEN HALLS</span><span id="floor-label" class="floor-tag">FLOOR 1 / 5</span><span id="seed-label" class="seed-tag">SEED ————</span></div>
         <div class="top-actions"><button id="help-button" class="quiet-button" aria-haspopup="dialog" aria-controls="help-panel">HELP</button><button id="music-button" class="quiet-button" title="Toggle the ambient score">MUSIC ON</button><button id="sfx-button" class="quiet-button" title="Toggle game sound effects">SFX ON</button><button id="speed-button" class="quiet-button" title="Change animation speed">SPEED 1×</button></div>
       </header>
 
@@ -39,13 +39,11 @@
         <section id="battle-stage" class="battle-stage" aria-label="Battlefield">
           <div class="battle-ambience" aria-hidden="true"></div><div id="battle-vfx" class="battle-vfx" aria-hidden="true"></div>
           <div class="stage-vignette"></div><div id="phase-wash" class="phase-wash"></div>
-          <div class="stage-topline"><span id="encounter-label">FIRST DESCENT <i>·</i> HALL OF THE FALLEN</span><span class="floor-label">FLOOR 1 / 5</span></div>
           <div class="phase-dial" id="phase-dial" aria-label="Current cycle: Sol"><span class="dial-sun">☼</span><span class="dial-orbit"></span><span class="dial-moon">☾</span><b id="phase-name">SOL</b></div>
           <div id="player-stage" class="player-stage" aria-label="Drop skill and power cards here">
             <div id="player-effects" class="player-effects"></div>
-            <div class="player-stat"><span class="stat-name">SIR KAELEN</span><div class="health-track"><i id="player-health-fill"></i></div><b id="player-health-text">80 / 80</b><span id="player-ward" class="ward-chip hidden">◈ 0</span></div>
+            <div class="player-stat"><span class="stat-name">SIR KAELEN</span><div class="health-track"><i id="player-health-fill"></i></div><div class="player-stat-bottom"><b id="player-health-text">80 / 80</b><span id="player-ward" class="ward-chip hidden">◈ 0</span><span class="radiance-counter"><span>✦</span><b id="radiance-count">0</b><small>RADIANCE</small></span></div></div>
             <img id="player-sprite" class="player-sprite" src="assets/heroes/kaelen.png" data-idle="assets/heroes/kaelen.png" data-attack="assets/heroes/kaelen-attack.png" data-hit="assets/heroes/kaelen-hit.png" data-defeat="assets/heroes/kaelen-defeat.png" alt="Sir Kaelen" />
-            <div class="radiance-counter"><span>✦</span><b id="radiance-count">0</b><small>RADIANCE</small></div>
           </div>
           <div id="enemy-lane" class="enemy-lane"></div>
           <div id="battle-toast" class="battle-toast" aria-live="polite"></div>
@@ -56,13 +54,12 @@
           <div class="combat-hud">
             <div class="combat-resources">
               <div class="energy-display"><span id="energy-orbs" class="energy-orbs"></span><span><b id="energy-count">3 / 3</b><small>ENERGY</small></span></div>
-              <div class="pile-counter"><span class="pile-icon">▤</span><span><b id="draw-count">0</b><small>DRAW</small></span></div>
-              <div class="pile-counter"><span class="pile-icon">▧</span><span><b id="discard-count">0</b><small>DISCARD</small></span></div>
+              <div class="pile-counter"><svg class="pile-icon draw-pile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h11v14H7zM4 6v14h11"/><path d="M12 15V8m-3 3 3-3 3 3"/></svg><span><b id="draw-count">0</b><small>DRAW</small></span></div>
+              <div class="pile-counter"><svg class="pile-icon discard-pile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h11v14H7zM4 6v14h11"/><path d="M12 8v7m-3-3 3 3 3-3"/></svg><span><b id="discard-count">0</b><small>DISCARD</small></span></div>
             </div>
             <div class="hud-center"><span id="combat-message">Choose a card to begin.</span><span id="selection-hint" class="selection-hint hidden">CHOOSE ENEMY · CLICK OR DRAG</span><span id="counter-status" class="counter-status hidden">RIPOSTE READY</span></div>
             <div class="turn-end-group"><span id="turn-label" class="turn-count">TURN 1</span><button id="end-turn" class="end-turn-button">END TURN <span><kbd>E</kbd></span></button></div>
           </div>
-          <footer class="combat-footer"><span>PRESS <kbd>1–5</kbd> TO PLAY</span><span id="deck-count-label">10 CARD DECK</span></footer>
         </section>
       </main>
 
