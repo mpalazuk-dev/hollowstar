@@ -103,3 +103,13 @@
 .hand .card,.hand.crowded .card{width:var(--hand-card-width,clamp(210px,17vw,258px));height:clamp(262px,32.25vh,323px)}
 .enemy-card[data-enemy="crypt-goblin"] .enemy-sprite{transform:scale(.76);transform-origin:50% 100%}
 @media(max-height:720px){.combat-screen{grid-template-rows:minmax(0,1fr) 350px}.combat-controls{grid-template-rows:minmax(0,1fr) 54px 22px}.hand .card,.hand.crowded .card{height:262px}}
+
+/* Suppress native text selection during the custom card-to-target gesture. */
+.combat-screen,.combat-screen *{-webkit-user-select:none;user-select:none}
+.combat-screen img{-webkit-user-drag:none}
+.hand.has-selection .card:not(.selected){opacity:.38;filter:saturate(.55) brightness(.7);transform:translateY(8px) scale(.94)}
+.hand .card.selected{z-index:12;opacity:1;filter:brightness(1.12) saturate(1.12);transform:translateY(-24px) scale(1.13);outline:2px solid rgba(255,225,155,.88);box-shadow:0 0 0 3px rgba(255,213,125,.28),0 18px 36px rgba(0,0,0,.82),0 0 32px rgba(255,203,91,.68)}
+.hand .card.selected:hover{transform:translateY(-28px) scale(1.15)}
+.enemy-card.targetable{filter:drop-shadow(0 0 10px rgba(255,218,137,.48))}
+.enemy-card.targetable:hover{filter:drop-shadow(0 0 20px rgba(255,222,143,.9))}
+.battle-stage.card-dragging{cursor:grabbing}

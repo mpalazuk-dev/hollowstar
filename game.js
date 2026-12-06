@@ -294,6 +294,7 @@
   }
 
   function launchEncounter(type) {
+    state.busy = false; state.selected = null; pointerCardDrag = null;
     const roster = encounterRoster(type);
     state.enemies = Array.isArray(roster) ? roster.filter((enemy) => enemy && enemy.hp > 0) : [];
     if (!state.enemies.length) { console.error('Encounter roster was empty; loading a safe fallback.', { type, act: state.act, floor: state.floor }); state.enemies = [makeEnemy('crypt-goblin', 'Crypt Goblin', 14, 6, 'assets/enemies/crypt-goblin.png')]; }
@@ -397,6 +398,10 @@
   }
   function effectiveCost(card) { return state.relics.includes('Cracked Sundial') && state.phase === 'SOL' && state.sundialReady ? 0 : card.cost; }
 
+    if (state.screen === 'combat' && (!Array.isArray(state.enemies) || state.enemies.length === 0)) {
+      console.error('Combat had no enemy roster; restoring a fallback enemy.', { act: state.act, floor: state.floor, node: state.currentNode });
+      state.enemies = [makeEnemy('crypt-goblin', 'Crypt Goblin', 14, 6, 'assets/enemies/crypt-goblin.png')]; state.busy = false; state.selected = null;
+    }
   function render() {
     $('#player-health-fill').style.width = `${Math.max(0, state.hp / state.maxHp * 100)}%`; $('#player-health-text').textContent = `${state.hp} / ${state.maxHp}`;
     $('#player-ward').classList.toggle('hidden', state.ward <= 0); $('#player-ward').textContent = `◈ ${state.ward}`; $('#radiance-count').textContent = state.radiance;
@@ -405,7 +410,7 @@
     $('#counter-status').classList.toggle('hidden', state.reprisal <= 0); $('#counter-status').textContent = `RIPOSTE · ${state.reprisal}`;
     $('#phase-name').textContent = state.phase; $('#phase-rule').textContent = state.phase === 'SOL' ? 'RADIANCE GAINS ×2' : 'CARD-SPECIFIC BONUSES ACTIVE'; $('#phase-dial').classList.toggle('umbra', state.phase === 'UMBRA'); $('#battle-stage').classList.toggle('umbra', state.phase === 'UMBRA');
     $('#hand').innerHTML = state.hand.map((card, i) => cardMarkup(card, i)).join('');
-    $('#hand').classList.toggle('crowded', state.hand.length > 6);
+    $('#hand').classList.toggle('has-selection', state.selected !== null); $('#hand').classList.toggle('crowded', state.hand.length > 6);
     const handGap = state.hand.length > 6 ? 6 : 10; const availableHandWidth = $('#hand').clientWidth - 32 - handGap * Math.max(0, state.hand.length - 1);
     $('#hand').style.setProperty('--hand-card-gap', `${handGap}px`); $('#hand').style.setProperty('--hand-card-width', `${Math.max(84, Math.min(258, availableHandWidth / Math.max(1, state.hand.length)))}px`);
     $('#selection-hint').classList.toggle('hidden', state.selected === null); if (state.selected !== null) $('#combat-message').textContent = 'Choose an enemy to strike.';
@@ -421,11 +426,14 @@
     $$('#hand [data-card]').forEach((el) => { el.addEventListener('click', () => { if (Date.now() < suppressCardClickUntil) return; selectCard(Number(el.dataset.card)); }); el.addEventListener('pointerdown', (event) => { if (event.button !== 0 || state.busy) return; const index = Number(el.dataset.card); const card = state.hand[index]; if (!card || effectiveCost(card) > state.energy) return; pointerCardDrag = { index, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, source: el, active: false }; }); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectCard(Number(el.dataset.card)); } }); });
     $$('#enemy-lane [data-enemy]').forEach((el) => { el.addEventListener('click', () => selectEnemy(el.dataset.enemy)); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectEnemy(el.dataset.enemy); } }); });
   }
+  document.addEventListener('selectstart', (event) => { if (pointerCardDrag?.active) event.preventDefault(); });
+  document.addEventListener('dragstart', (event) => { if (event.target.closest('#screen-combat')) event.preventDefault(); });
+
 
   document.addEventListener('pointermove', (event) => {
     const drag = pointerCardDrag; if (!drag || drag.pointerId !== event.pointerId || state.busy) return;
     if (!drag.active && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 8) return;
-    if (!drag.active) { drag.active = true; $('#battle-stage').classList.add('card-dragging'); drag.source.classList.add('dragging'); }
+    if (!drag.active) { drag.active = true; $('#battle-stage').classList.add('card-dragging'); drag.source.classList.add('dragging'); window.getSelection()?.removeAllRanges(); }
     event.preventDefault(); drag.source.style.translate = `${event.clientX - drag.startX}px ${event.clientY - drag.startY}px`; $$('.drag-hover').forEach((node) => node.classList.remove('drag-hover'));
     const underPointer = document.elementFromPoint(event.clientX, event.clientY); const enemy = underPointer?.closest('#enemy-lane [data-enemy]'); const self = underPointer?.closest('#player-stage'); const card = state.hand[drag.index];
     if (enemy && card?.type === 'ATTACK' && state.enemies.some((item) => item.id === enemy.dataset.enemy && item.hp > 0)) enemy.classList.add('drag-hover'); else if (self && card?.type !== 'ATTACK') self.classList.add('drag-hover');
@@ -466,7 +474,7 @@
     if (state.busy || state.screen !== 'combat') return;
     const card = state.hand[index]; if (!card) return;
     if (effectiveCost(card) > state.energy) { announce('Not enough energy.'); return; }
-    if (card.type === 'ATTACK') { state.selected = state.selected === index ? null : index; announce(state.selected === null ? 'Card selection cleared.' : 'Choose an enemy to strike.'); render(); return; }
+    if (card.type === 'ATTACK') { state.selected = state.selected === index ? null : index; announce(state.selected === null ? 'Card selection cleared.' : 'Choose an enemy, or drag the selected card onto one.'); render(); return; }
     playCard(index, null);
   }
   function selectEnemy(enemyId) {
