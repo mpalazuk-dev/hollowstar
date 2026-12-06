@@ -15,7 +15,7 @@
       <header class="topbar">
         <a class="brand" href="#home" aria-label="Hollowstar home"><span class="brand-mark">✦</span><span>HOLLOWSTAR</span></a>
         <div class="run-meta"><span class="act-tag">ACT I <b>·</b> THE SUNKEN HALLS</span><span id="seed-label" class="seed-tag">SEED ————</span></div>
-        <div class="top-actions"><button id="music-button" class="quiet-button" title="Toggle the original ambient score">MUSIC ON</button><button id="sfx-button" class="quiet-button" title="Toggle game sound effects">SFX ON</button><button id="speed-button" class="quiet-button" title="Change animation speed">SPEED 1×</button></div>
+        <div class="top-actions"><button id="help-button" class="quiet-button" aria-haspopup="dialog" aria-controls="help-panel">HELP</button><button id="music-button" class="quiet-button" title="Toggle the ambient score">MUSIC ON</button><button id="sfx-button" class="quiet-button" title="Toggle game sound effects">SFX ON</button><button id="speed-button" class="quiet-button" title="Change animation speed">SPEED 1×</button></div>
       </header>
 
       <main id="screen-home" class="screen home-screen">
@@ -40,7 +40,7 @@
           <div class="battle-ambience" aria-hidden="true"></div><div id="battle-vfx" class="battle-vfx" aria-hidden="true"></div>
           <div class="stage-vignette"></div><div id="phase-wash" class="phase-wash"></div>
           <div class="stage-topline"><span id="encounter-label">FIRST DESCENT <i>·</i> HALL OF THE FALLEN</span><span class="floor-label">FLOOR 1 / 5</span></div>
-          <div class="phase-dial" id="phase-dial" aria-live="polite"><span class="dial-sun">☀</span><span class="dial-orbit"></span><span class="dial-moon">☾</span><div><small>THE ECLIPSE CYCLE</small><small class="cycle-hint">AUTO-SWITCHES EVERY TURN</small><b id="phase-name">SOL</b><small id="phase-rule">RADIANCE GAINS ×2</small></div></div>
+          <div class="phase-dial" id="phase-dial" aria-label="Current cycle: Sol"><span class="dial-sun">☼</span><span class="dial-orbit"></span><span class="dial-moon">☾</span><b id="phase-name">SOL</b></div>
           <div id="player-stage" class="player-stage" aria-label="Drop skill and power cards here">
             <div id="player-effects" class="player-effects"></div>
             <div class="player-stat"><span class="stat-name">SIR KAELEN</span><div class="health-track"><i id="player-health-fill"></i></div><b id="player-health-text">80 / 80</b><span id="player-ward" class="ward-chip hidden">◈ 0</span></div>
@@ -49,19 +49,20 @@
           </div>
           <div id="enemy-lane" class="enemy-lane"></div>
           <div id="battle-toast" class="battle-toast" aria-live="polite"></div>
-          <div class="stage-bottomline"><span>THE HOLLOWSTAR PULSES BENEATH YOUR FEET</span><span id="turn-label">TURN 1</span></div>
         </section>
 
         <section class="combat-controls" aria-label="Your hand and turn controls">
           <div id="hand" class="hand" aria-label="Your hand"></div>
           <div class="combat-hud">
-            <div class="pile-counter"><span class="pile-icon">▤</span><span><b id="draw-count">0</b><small>DRAW PILE</small></span></div>
-            <div class="energy-display"><span id="energy-orbs" class="energy-orbs"></span><span><b id="energy-count">3 / 3</b><small>ENERGY</small></span></div>
-            <div class="hud-center"><span id="combat-message">Choose a card to begin.</span><span id="selection-hint" class="selection-hint hidden">CHOOSE AN ENEMY</span><span id="counter-status" class="counter-status hidden">RIPOSTE READY</span></div>
-            <div class="pile-counter"><span class="pile-icon">▧</span><span><b id="discard-count">0</b><small>DISCARD PILE</small></span></div>
-            <button id="end-turn" class="end-turn-button">END TURN <span><kbd>E</kbd></span></button>
+            <div class="combat-resources">
+              <div class="energy-display"><span id="energy-orbs" class="energy-orbs"></span><span><b id="energy-count">3 / 3</b><small>ENERGY</small></span></div>
+              <div class="pile-counter"><span class="pile-icon">▤</span><span><b id="draw-count">0</b><small>DRAW</small></span></div>
+              <div class="pile-counter"><span class="pile-icon">▧</span><span><b id="discard-count">0</b><small>DISCARD</small></span></div>
+            </div>
+            <div class="hud-center"><span id="combat-message">Choose a card to begin.</span><span id="selection-hint" class="selection-hint hidden">CHOOSE ENEMY · CLICK OR DRAG</span><span id="counter-status" class="counter-status hidden">RIPOSTE READY</span></div>
+            <div class="turn-end-group"><span id="turn-label" class="turn-count">TURN 1</span><button id="end-turn" class="end-turn-button">END TURN <span><kbd>E</kbd></span></button></div>
           </div>
-          <footer class="combat-footer"><span>CLICK OR DRAG · PRESS <kbd>1–5</kbd> TO PLAY</span><span>WARD FADES AT TURN START</span><span id="deck-count-label">10 CARD DECK</span></footer>
+          <footer class="combat-footer"><span>PRESS <kbd>1–5</kbd> TO PLAY</span><span id="deck-count-label">10 CARD DECK</span></footer>
         </section>
       </main>
 
@@ -85,6 +86,22 @@
         <div class="reward-backdrop"></div>
         <div class="reward-panel"><span class="eyebrow">THE HALL GROWS QUIET</span><h1 id="reward-title">VICTORY</h1><p id="reward-description">The first wave has fallen. Choose a card to carry deeper.</p><div id="reward-options" class="reward-options"></div><div class="reward-bottom"><span id="reward-skipped-note">Choose one card, or skip the reward.</span><button id="skip-reward" class="quiet-button">SKIP REWARD</button><button id="continue-run" class="primary-button hidden">CONTINUE THE DELVE <span>→</span></button><button id="new-run" class="primary-button hidden">DESCEND AGAIN <span>↻</span></button></div></div>
       </section>
+
+      <div id="help-panel" class="help-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <section class="help-dialog">
+          <button id="help-close" class="help-close" aria-label="Close help">×</button>
+          <span class="eyebrow">A FIELD GUIDE FOR THE DESCENT</span><h1 id="help-title">HOW TO PLAY</h1>
+          <div class="help-grid">
+            <article><h2>Win the fight</h2><p>Defeat every enemy. If Kaelen’s HP reaches zero, the run ends. After a victory, choose a card or skip the reward, then pick the next path.</p></article>
+            <article><h2>Play your hand</h2><p>Spend Energy to play cards. Click an Attack, then click an enemy—or drag the Attack onto one. Skills and Powers resolve when clicked. You get 3 Energy each turn.</p></article>
+            <article><h2>Sol &amp; Umbra</h2><p>The current cycle is shown above the battlefield. It changes after each enemy turn. Cards with a sun or moon line gain their bonus during that cycle.</p></article>
+            <article><h2>Radiance ✦</h2><p>Radiance is stored star-power. Some cards build it; Dawnbreaker spends it to deal 5 damage for each Radiance. Sun-aligned Radiance gains are doubled.</p></article>
+            <article><h2>Ward ◈</h2><p>Ward blocks incoming damage before it reaches HP. Any Ward left over clears when your next turn begins.</p></article>
+            <article><h2>Read the enemy</h2><p>The symbol above each enemy shows its intent. The number is its expected attack damage or defense. Defeat threats before they act.</p></article>
+          </div>
+          <button id="help-done" class="primary-button">BACK TO THE DESCENT <span>→</span></button>
+        </section>
+      </div>
 
       <div id="tutorial-pop" class="tutorial-pop hidden" role="status"></div>
       <div id="toast-region" class="sr-only" aria-live="polite"></div>

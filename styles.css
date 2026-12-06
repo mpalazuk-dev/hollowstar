@@ -113,3 +113,19 @@
 .enemy-card.targetable{filter:drop-shadow(0 0 10px rgba(255,218,137,.48))}
 .enemy-card.targetable:hover{filter:drop-shadow(0 0 20px rgba(255,222,143,.9))}
 .battle-stage.card-dragging{cursor:grabbing}
+.top-actions{gap:9px}
+.combat-screen{display:grid;grid-template-rows:minmax(0,1fr) 236px}
+.battle-stage{height:auto;min-height:0;flex:none}
+.combat-controls{display:grid;grid-template-rows:157px 57px 22px;height:236px;min-height:0;margin-top:0;overflow:visible;z-index:4;border-top:0;border-radius:0;background:linear-gradient(180deg,rgba(14,11,18,.12),rgba(15,12,20,.82) 86px,rgba(13,11,17,.99) 156px)}
+.hand{height:157px;min-height:157px;flex:none;align-items:flex-end;padding:0 30px;overflow:visible;gap:var(--hand-card-gap,10px)}
+.hand .card,.hand.crowded .card{height:clamp(210px,25.8vh,258px);min-height:210px}
+.combat-hud{height:57px;padding:0 22px;gap:16px;border-top:1px solid rgba(232,176,75,.25);border-bottom:0;background:linear-gradient(90deg,rgba(13,11,17,.98),rgba(27,21,31,.98),rgba(13,11,17,.98))}
+.combat-resources{display:flex;align-items:center;gap:10px;flex:none}.combat-resources .energy-display{width:132px}.combat-resources .pile-counter{width:82px}
+.turn-end-group{display:flex;align-items:center;gap:10px;flex:none}.turn-count{color:#bdb0c7;font:700 10px Cinzel,serif;letter-spacing:.1em}
+.combat-footer{height:22px;padding:0 22px;background:rgba(13,11,17,.99)}
+.phase-dial{top:13px;width:112px;height:46px}.phase-dial>div{display:none}.phase-dial b{z-index:2;position:relative;padding:3px 10px;border:1px solid rgba(226,198,136,.44);border-radius:18px;background:rgba(12,9,17,.72);font:700 10px Cinzel,serif;letter-spacing:.13em}.dial-orbit{width:83px;height:33px;border-color:rgba(226,198,136,.36);box-shadow:0 0 15px rgba(232,176,75,.13)}.dial-sun,.dial-moon{top:15px;font-size:11px;transition:opacity .25s}.dial-sun{left:2px}.dial-moon{right:2px}.phase-dial.umbra .dial-sun{opacity:.32}.phase-dial:not(.umbra) .dial-moon{opacity:.32}.phase-dial.umbra b{border-color:rgba(156,136,244,.6)}
+.stage-bottomline{display:none}.player-stage{bottom:21%;height:74%}.enemy-lane{bottom:21%;height:69%}
+.help-overlay{position:absolute;z-index:40;inset:56px 0 0;display:grid;place-items:center;padding:24px;background:rgba(5,4,8,.78);backdrop-filter:blur(8px)}.help-overlay.hidden{display:none}.help-dialog{position:relative;width:min(760px,92vw);max-height:calc(100vh - 104px);overflow:auto;padding:34px 38px;background:linear-gradient(145deg,rgba(32,25,39,.98),rgba(14,11,18,.99));border:1px solid rgba(232,176,75,.48);box-shadow:0 25px 90px #000}.help-dialog>.eyebrow{color:#c8a968;font-size:8px;letter-spacing:.2em}.help-dialog h1{margin:10px 0 20px;color:#f3e1bc;font:700 27px Cinzel,serif;letter-spacing:.12em}.help-close{position:absolute;right:16px;top:12px;border:0;background:none;color:#cfc1d5;font-size:27px;cursor:pointer}.help-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.help-grid article{padding:13px 15px;background:rgba(255,255,255,.035);border:1px solid rgba(220,201,228,.12)}.help-grid h2{margin:0 0 5px;color:#e9c982;font:600 12px Cinzel,serif;letter-spacing:.04em}.help-grid p{margin:0;color:#c0b7c7;font:12px/1.5 'Space Grotesk',sans-serif}.help-dialog>.primary-button{margin:18px auto 0;padding:10px 14px;font-size:9px}
+@media(max-width:1100px){.combat-hud{padding:0 12px;gap:8px}.combat-resources{gap:5px}.combat-resources .energy-display{width:112px}.combat-resources .pile-counter{width:66px}.turn-end-group{gap:6px}.hand{padding:0 14px}}
+@media(max-height:720px){.combat-screen{grid-template-rows:minmax(0,1fr) 236px}.combat-controls{height:236px;grid-template-rows:157px 57px 22px}.hand{height:157px;min-height:157px}.player-stage{bottom:22%;height:72%}.enemy-lane{bottom:22%;height:67%}}
+@media(max-width:680px){.help-grid{grid-template-columns:1fr}.help-dialog{padding:28px 20px}.top-actions{gap:4px}.top-actions .quiet-button{padding:7px 6px;font-size:7px}.run-meta{display:none}}
